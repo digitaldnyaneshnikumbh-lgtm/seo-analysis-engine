@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO Analysis Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF0F2; --panel: #FFFFFF; --ink: #12181F; --ink-soft: #57626D; --ink-faint: #8992A0;
+    --line: #D7DBE0; --accent: #2453FF; --accent-soft: #E8EDFF;
+    --pass: #1E8A5F; --pass-bg: #E7F4EE; --warn: #A6740B; --warn-bg: #FBF3E1; --fail: #C43D3D; --fail-bg: #FBEAEA;
+    --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  .shell { display: flex; min-height: 100vh; }
+
+  /* Rail navigation */
+  .rail { width: 224px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .rail-brand { padding: 22px 20px 18px; }
+  .rail-brand .mark { font-family: var(--mono); font-weight: 600; font-size: 15px; }
+  .rail-brand .tag { font-size: 10.5px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+  .nav-list { padding: 6px 0; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; font-size: 13px; color: var(--ink-soft); cursor: pointer; border-left: 3px solid transparent; user-select: none; }
+  .nav-item:hover { color: var(--ink); background: #FAFBFC; }
+  .nav-item.active { color: var(--ink); background: var(--accent-soft); border-left-color: var(--accent); font-weight: 500; }
+  .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .rail-auth { padding: 16px 20px 20px; border-top: 1px solid var(--line); font-size: 12.5px; }
+
+  /* Main */
+  main { flex: 1; min-width: 0; }
+  .topbar { position: sticky; top: 0; background: var(--paper); border-bottom: 1px solid var(--line); padding: 18px 32px; z-index: 5; }
+  .run-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .opt-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .opt-field { display: none; }
+  .opt-field.show { display: flex; align-items: center; gap: 6px; }
+  .opt-field label { font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  input[type="text"], input[type="email"], input[type="password"], input[type="number"] {
+    font-family: var(--mono); font-size: 13px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  #url-input { flex: 1; min-width: 220px; }
+  button { font-family: var(--mono); cursor: pointer; border-radius: 6px; }
+  button.primary { background: var(--ink); color: #fff; border: none; padding: 10px 18px; font-weight: 600; font-size: 12.5px; }
+  button.primary:hover { background: var(--accent); }
+  button.primary:disabled { background: var(--line); cursor: default; }
+  button.ghost { background: transparent; border: 1px solid var(--line); padding: 9px 14px; font-size: 12px; color: var(--ink-soft); }
+  button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  button.small { padding: 6px 10px; font-size: 11px; }
+
+  #status-line { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); margin-top: 10px; min-height: 16px; }
+  #status-line.error { color: var(--fail); }
+
+  .content { padding: 28px 32px 100px; max-width: 1000px; }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fade 0.25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  h2.section-title { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); margin: 32px 0 14px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  h2.section-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  h2.section-title:first-child { margin-top: 0; }
+
+  .empty { padding: 48px 20px; text-align: center; color: var(--ink-faint); font-size: 13.5px; border: 1px dashed var(--line); border-radius: 10px; }
+
+  .gauge-row { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+  .gauge-meta { flex: 1; min-width: 200px; }
+  .gauge-meta .site { font-family: var(--mono); font-size: 14px; margin-bottom: 4px; }
+  .gauge-meta .basis { font-size: 12.5px; color: var(--ink-soft); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(18,24,31,0.04); }
+  .card .label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 6px; }
+  .card .value { font-family: var(--mono); font-size: 21px; font-weight: 600; }
+  .card .sub { font-size: 11.5px; color: var(--ink-faint); margin-top: 3px; }
+
+  .check-row { display: grid; grid-template-columns: 18px 1fr auto auto; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .check-row:last-child { border-bottom: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.pass { background: var(--pass); } .dot.warning { background: var(--warn); } .dot.fail { background: var(--fail); }
+  .check-main .cat { font-family: var(--mono); font-size: 10px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
+  .check-value { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); text-align: right; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check-score { font-family: var(--mono); font-size: 12.5px; font-weight: 600; width: 32px; text-align: right; }
+  .list-box { border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px; background: var(--panel); }
+
+  .badge { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 2px 9px; border-radius: 20px; font-weight: 600; letter-spacing: 0.02em; }
+  .badge.pass, .badge.allowed { background: var(--pass-bg); color: var(--pass); }
+  .badge.warning, .badge.medium { background: var(--warn-bg); color: var(--warn); }
+  .badge.fail, .badge.critical { background: var(--fail-bg); color: var(--fail); }
+  .badge.high { background: var(--accent-soft); color: var(--accent); }
+
+  .rec { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .rec:last-child { border-bottom: none; }
+  .rec .rank { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); width: 20px; flex-shrink: 0; padding-top: 2px; }
+
+  table.compare-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.compare-table th, table.compare-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  table.compare-table th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; color: var(--ink-soft); letter-spacing: 0.04em; }
+  table.compare-table td.num { font-family: var(--mono); }
+
+  .auth-form input { width: 100%; margin-bottom: 6px; }
+  .auth-form button { width: 100%; margin-top: 4px; }
+  .user-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .user-chip .email { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  @media (max-width: 760px) {
+    .rail { position: fixed; z-index: 20; transform: translateX(-100%); transition: transform 0.2s; }
+    .rail.open { transform: none; }
+    .content, .topbar { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" id="rail">
+    <div class="rail-brand">
+      <div class="mark">SEO Analysis Engine</div>
+      <div class="tag">Measured, not guessed</div>
+    </div>
+    <nav class="nav-list" id="nav-list"></nav>
+    <div class="rail-auth" id="rail-auth"></div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="run-row">
+        <input type="text" id="url-input" placeholder="example.com" autocomplete="off">
+        <button class="primary" id="run-btn">Run</button>
+        <button class="ghost" id="report-btn">Download PDF</button>
+      </div>
+      <div class="opt-row">
+        <div class="opt-field" id="field-keyword"><label>Keyword</label><input type="text" id="keyword-input" placeholder="target keyword"></div>
+        <div class="opt-field" id="field-maxpages"><label>Max pages</label><input type="number" id="maxpages-input" value="10" min="1" max="50" style="width:70px"></div>
+        <div class="opt-field" id="field-competitors"><label>Competitor URLs (comma-separated)</label><input type="text" id="competitors-input" placeholder="competitor1.com, competitor2.com" style="width:320px"></div>
+      </div>
+      <div id="status-line"></div>
+    </div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<script>
+const ICONS = {
+  overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>',
+  technical: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 005.4-5.4l-2.5 2.5-2-2z"/></svg>',
+  content: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 3h8l4 4v14H7z"/><path d="M11 11h6M11 15h6M11 7h2"/></svg>',
+  keywords: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7" cy="7" r="1.3" fill="currentColor" stroke="none"/></svg>',
+  competitors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-1a5 5 0 015-5h0a5 5 0 015 5v1M14 15a4 4 0 014 4v1"/></svg>',
+  aeo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 17v-1a3 3 0 10-3-3"/><circle cx="12" cy="20.5" r=".6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg>',
+  geo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18 14 14 0 010-18z"/></svg>',
+  aioverview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l2 4 4 .6-3 3 .7 4.4-3.7-2-3.7 2 .7-4.4-3-3 4-.6z"/></svg>',
+  optimize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor" stroke="none"/></svg>'
+};
+
+const TABS = [
+  { id: 'overview', label: 'Overview', endpoint: '/analyze', auth: false },
+  { id: 'technical', label: 'Technical SEO', endpoint: '/technical-seo', auth: true, opts: ['maxpages'] },
+  { id: 'content', label: 'Content Intelligence', endpoint: '/content-intelligence', auth: true, opts: ['maxpages'] },
+  { id: 'keywords', label: 'Keyword Engine', endpoint: '/keyword-analysis', auth: true, opts: ['keyword'], requiresKeyword: true },
+  { id: 'competitors', label: 'Competitor Intel', endpoint: '/compare', auth: true, opts: ['competitors'], requiresCompetitors: true },
+  { id: 'aeo', label: 'AEO', endpoint: '/aeo', auth: true },
+  { id: 'geo', label: 'GEO', endpoint: '/geo', auth: true },
+  { id: 'aioverview', label: 'AI Overview', endpoint: '/ai-overview', auth: true },
+  { id: 'optimize', label: 'Full Optimization', endpoint: '/optimize', auth: true, opts: ['maxpages', 'keyword'] }
+];
+
+let state = {
+  token: localStorage.getItem('seo_token') || null,
+  email: localStorage.getItem('seo_email') || null,
+  activeTab: 'overview',
+  cache: {}
+};
+
+function scoreColor(score) { if (score >= 90) return '#1E8A5F'; if (score >= 50) return '#A6740B'; return '#C43D3D'; }
+
+function gaugeSVG(score, size = 168) {
+  const r = size / 2 - 18, cx = size / 2, cy = size / 2;
+  const circumference = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, score)) / 100;
+  const color = scoreColor(score);
+  let ticks = '';
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * 2 * Math.PI - Math.PI / 2;
+    const x1 = cx + Math.cos(a) * (r + 9), y1 = cy + Math.sin(a) * (r + 9);
+    const x2 = cx + Math.cos(a) * (r + 13), y2 = cy + Math.sin(a) * (r + 13);
+    ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#D7DBE0" stroke-width="2"/>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    ${ticks}
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E4E7EB" stroke-width="9"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
+      stroke-dasharray="${(circumference * pct).toFixed(1)} ${circumference.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>
+    <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="32" font-weight="600" fill="#12181F">${score}</text>
+    <text x="${cx}" y="${cy + 20}" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="9.5" letter-spacing="1.5" fill="#57626D">CORE SCORE</text>
+  </svg>`;
+}
+
+function checkRow(c) {
+  return `<div class="check-row">
+    <div class="dot ${c.status}"></div>
+    <div class="check-main"><div class="cat">${c.category}</div><div>${c.message}</div></div>
+    <div class="check-value">${c.measuredValue}</div>
+    <div class="check-score" style="color:${scoreColor(c.score)}">${c.score}</div>
+  </div>`;
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
+
+// ---- Auth ----
+function renderAuth() {
+  const el = document.getElementById('rail-auth');
+  if (state.token) {
+    el.innerHTML = `<div class="user-chip"><span class="email">${esc(state.email)}</span><button class="ghost small" id="logout-btn">Log out</button></div>`;
+    document.getElementById('logout-btn').onclick = () => { state.token = null; state.email = null; localStorage.removeItem('seo_token'); localStorage.removeItem('seo_email'); renderAuth(); };
+  } else {
+    el.innerHTML = `
+      <div class="auth-form">
+        <input type="email" id="auth-email" placeholder="email">
+        <input type="password" id="auth-password" placeholder="password (8+ chars)">
+        <button class="primary small" id="login-btn">Log in</button>
+        <button class="ghost small" id="register-btn">Register</button>
+        <div id="auth-status" style="font-size:11px;color:var(--fail);margin-top:4px;"></div>
+      </div>`;
+    document.getElementById('login-btn').onclick = () => doAuth('/auth/login');
+    document.getElementById('register-btn').onclick = () => doAuth('/auth/register');
+  }
+}
+
+async function doAuth(path) {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const statusEl = document.getElementById('auth-status');
+  statusEl.textContent = '';
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    const data = await res.json();
+    if (!res.ok) { statusEl.textContent = data.error || 'Auth failed.'; return; }
+    state.token = data.token; state.email = data.email;
+    localStorage.setItem('seo_token', data.token); localStorage.setItem('seo_email', data.email);
+    renderAuth();
+  } catch (e) { statusEl.textContent = 'Request failed: ' + e.message; }
+}
+
+// ---- Nav ----
+function renderNav() {
+  const el = document.getElementById('nav-list');
+  el.innerHTML = TABS.map(t => `<div class="nav-item ${t.id === state.activeTab ? 'active' : ''}" data-tab="${t.id}">${ICONS[t.id]}<span>${t.label}</span></div>`).join('');
+  el.querySelectorAll('.nav-item').forEach(item => item.onclick = () => switchTab(item.dataset.tab));
+}
+
+function switchTab(id) {
+  state.activeTab = id;
+  renderNav();
+  updateOptFields();
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+  const cached = state.cache[id + ':' + currentUrl()];
+  if (cached) renderPanel(id, cached);
+  else if (currentUrl()) run();
+}
+
+function updateOptFields() {
+  const tab = TABS.find(t => t.id === state.activeTab);
+  const opts = tab.opts || [];
+  document.getElementById('field-keyword').classList.toggle('show', opts.includes('keyword'));
+  document.getElementById('field-maxpages').classList.toggle('show', opts.includes('maxpages'));
+  document.getElementById('field-competitors').classList.toggle('show', opts.includes('competitors'));
+}
+
+function currentUrl() { return document.getElementById('url-input').value.trim(); }
+
+// ---- Run ----
+async function apiPost(path, body, needsAuth) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (needsAuth && state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const res = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+async function run() {
+  const url = currentUrl();
+  const statusEl = document.getElementById('status-line');
+  statusEl.className = ''; statusEl.textContent = '';
+  if (!url) { statusEl.className = 'error'; statusEl.textContent = 'Enter a URL to analyze.'; return; }
+
+  const tab = TABS.find(t => t.id === state.activeTab);
+  if (tab.auth && !state.token) { statusEl.className = 'error'; statusEl.textContent = 'Log in to use this engine (see the panel in the left rail).'; return; }
+  if (tab.requiresKeyword && !document.getElementById('keyword-input').value.trim()) { statusEl.className = 'error'; statusEl.textContent = 'Enter a target keyword first.'; return; }
+  if (tab.requiresCompetitors && !document.getElementById('competitors-input').value.trim()) { statusEl.className = 'error'; statusEl.textContent = 'Enter at least one competitor URL.'; return; }
+
+  const runBtn = document.getElementById('run-btn');
+  runBtn.disabled = true;
+  statusEl.textContent = `Running ${tab.label}...`;
+
+  try {
+    let body = { url };
+    if (tab.id === 'keywords') body.keyword = document.getElementById('keyword-input').value.trim();
+    if (tab.opts && tab.opts.includes('maxpages')) body.maxPages = Number(document.getElementById('maxpages-input').value) || 10;
+    if (tab.opts && tab.opts.includes('keyword') && tab.id === 'optimize') body.keyword = document.getElementById('keyword-input').value.trim() || undefined;
+    if (tab.id === 'competitors') {
+      const others = document.getElementById('competitors-input').value.split(',').map(s => s.trim()).filter(Boolean);
+      body = { urls: [url, ...others] };
+    }
+    const data = await apiPost(tab.endpoint, body, tab.auth);
+    state.cache[tab.id + ':' + url] = data;
+    renderPanel(tab.id, data);
+    statusEl.textContent = `Done - ${tab.label} for ${url}`;
+  } catch (e) {
+    statusEl.className = 'error';
+    statusEl.textContent = e.message;
+  } finally {
+    runBtn.disabled = false;
+  }
+}
+
+async function downloadReport() {
+  const url = currentUrl();
+  const statusEl = document.getElementById('status-line');
+  if (!url) { statusEl.className = 'error'; statusEl.textContent = 'Enter a URL first.'; return; }
+  if (!state.token) { statusEl.className = 'error'; statusEl.textContent = 'Log in to download a PDF report.'; return; }
+  statusEl.className = ''; statusEl.textContent = 'Generating PDF...';
+  try {
+    const res = await fetch('/report/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.token }, body: JSON.stringify({ url }) });
+    if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Report failed.'); }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'seo-report.pdf';
+    a.click();
+    statusEl.textContent = 'Report downloaded.';
+  } catch (e) { statusEl.className = 'error'; statusEl.textContent = e.message; }
+}
+
+// ---- Render panels ----
+function renderPanel(id, data) {
+  const fns = { overview: renderOverview, technical: renderTechnical, content: renderContent, keywords: renderKeywords, competitors: renderCompetitors, aeo: renderAeo, geo: renderGeo, aioverview: renderAiOverview, optimize: renderOptimize };
+  document.getElementById('panel-' + id).innerHTML = fns[id](data);
+}
+
+function renderOverview(d) {
+  const a = d.analysis;
+  return `
+    <div class="gauge-row">${gaugeSVG(a.coreScore)}<div class="gauge-meta"><div class="site">${esc(d.finalUrl || d.url)}</div><div class="basis">${esc(a.coreScoreBasis)} &middot; HTTP ${d.statusCode} &middot; ${d.loadTimeMs}ms</div></div></div>
+    <h2 class="section-title">Measured checks</h2>
+    <div class="list-box">${a.checks.map(checkRow).join('')}</div>
+    <h2 class="section-title">Estimated signals</h2>
+    <div class="list-box">${a.estimatedSignals.map(checkRow).join('')}</div>
+    <h2 class="section-title">Recommendations</h2>
+    ${renderRecs([...d.recommendations.coreIssues, ...d.recommendations.estimatedIssues])}
+  `;
+}
+
+function renderRecs(list) {
+  if (!list.length) return '<div class="empty">No issues found.</div>';
+  return `<div class="list-box">${list.map((r, i) => `<div class="rec"><div class="rank">${String(i + 1).padStart(2, '0')}</div><div>${esc(r.action)}${r.note ? `<div style="font-size:11.5px;color:var(--ink-faint);margin-top:2px;">${esc(r.note)}</div>` : ''}</div></div>`).join('')}</div>`;
+}
+
+function renderTechnical(d) {
+  const t = d.technical;
+  return `
+    <div class="cards">
+      <div class="card"><div class="label">Pages analyzed</div><div class="value">${t.pagesAnalyzed}</div></div>
+      <div class="card"><div class="label">Sitemap found</div><div class="value">${d.discovery.sitemapFound ? 'Yes' : 'No'}</div></div>
+      <div class="card"><div class="label">Duplicate titles</div><div class="value">${t.duplicateTitles.length}</div></div>
+      <div class="card"><div class="label">Duplicate meta desc.</div><div class="value">${t.duplicateMetaDescriptions.length}</div></div>
+      <div class="card"><div class="label">Broken links found</div><div class="value">${t.brokenLinks.found.length}</div></div>
+      <div class="card"><div class="label">HTTPS/mixed-content issues</div><div class="value">${t.httpsIssues.length}</div></div>
+    </div>
+    <h2 class="section-title">Duplicate titles</h2>
+    ${t.duplicateTitles.length ? `<div class="list-box">${t.duplicateTitles.map(x => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>"${esc(x.value)}" &mdash; ${x.urls.map(esc).join(', ')}</div><span class="badge high">${x.count}x</span></div>`).join('')}</div>` : '<div class="empty">No duplicate titles found.</div>'}
+    <h2 class="section-title">Duplicate meta descriptions</h2>
+    ${t.duplicateMetaDescriptions.length ? `<div class="list-box">${t.duplicateMetaDescriptions.map(x => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>"${esc(x.value.slice(0, 80))}..." &mdash; ${x.urls.map(esc).join(', ')}</div><span class="badge high">${x.count}x</span></div>`).join('')}</div>` : '<div class="empty">No duplicate meta descriptions found.</div>'}
+    <h2 class="section-title">Broken links (${t.brokenLinks.note})</h2>
+    ${t.brokenLinks.found.length ? `<div class="list-box">${t.brokenLinks.found.map(b => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(b.url)}</div><span class="badge fail">${esc(b.statusCode || b.error)}</span></div>`).join('')}</div>` : '<div class="empty">No broken links found in the sample checked.</div>'}
+    <h2 class="section-title">Redirects</h2>
+    ${t.redirects.length ? `<div class="list-box">${t.redirects.map(r => `<div class="check-row" style="grid-template-columns:1fr;"><div>${esc(r.from)} &rarr; ${esc(r.to)}</div></div>`).join('')}</div>` : '<div class="empty">No redirects detected.</div>'}
+  `;
+}
+
+function renderContent(d) {
+  return `
+    <h2 class="section-title">Per-page content signals</h2>
+    ${d.pages.map(p => `
+      <div class="card" style="margin-bottom:12px;">
+        <div class="label">${esc(p.url)}</div>
+        <div class="cards" style="margin-top:10px;">
+          <div><div class="label">Readability</div><div class="value" style="font-size:17px;">${p.content.readability.score} <span style="font-size:11px;color:var(--ink-soft);">${esc(p.content.readability.interpretation)}</span></div></div>
+          <div><div class="label">Word count</div><div class="value" style="font-size:17px;">${p.content.wordCount}</div></div>
+          <div><div class="label">Text/HTML ratio</div><div class="value" style="font-size:17px;">${p.content.textToHtmlRatio.value}%</div></div>
+        </div>
+        <div class="label" style="margin-top:12px;">Top keywords</div>
+        <div>${p.content.topKeywords.map(k => `<span class="badge medium" style="margin:2px 4px 2px 0;">${esc(k.word)} &middot; ${k.density}%</span>`).join('')}</div>
+      </div>
+    `).join('')}
+    <h2 class="section-title">Duplicate content across pages</h2>
+    ${d.duplicateContent.length ? `<div class="list-box">${d.duplicateContent.map(p => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(p.pageA)} &harr; ${esc(p.pageB)}</div><span class="badge warning">${p.similarity}% similar</span></div>`).join('')}</div>` : '<div class="empty">No near-duplicate content detected.</div>'}
+  `;
+}
+
+function renderKeywords(d) {
+  const k = d.keyword;
+  const placementRows = Object.entries(k.placement).map(([loc, present]) => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(loc)}</div><span class="badge ${present ? 'pass' : 'fail'}">${present ? 'Found' : 'Missing'}</span></div>`).join('');
+  return `
+    <div class="cards">
+      <div class="card"><div class="label">Keyword</div><div class="value" style="font-size:17px;">${esc(k.keyword)}</div></div>
+      <div class="card"><div class="label">Occurrences in body</div><div class="value">${k.occurrencesInBody}</div></div>
+      <div class="card"><div class="label">Density</div><div class="value">${k.densityPct}%</div></div>
+      <div class="card"><div class="label">Prominence score</div><div class="value">${k.prominenceScore}</div><div class="sub">${esc(k.prominenceNote)}</div></div>
+    </div>
+    <h2 class="section-title">Placement</h2>
+    <div class="list-box">${placementRows}</div>
+    <h2 class="section-title">Related terms on page</h2>
+    <div>${k.relatedTermsOnPage.map(t => `<span class="badge medium" style="margin:2px 4px 2px 0;">${esc(t.word)} &times;${t.count}</span>`).join('') || '<span style="color:var(--ink-faint);font-size:13px;">None found.</span>'}</div>
+  `;
+}
+
+function renderCompetitors(d) {
+  const rows = d.sites.map(s => s.success
+    ? `<tr><td>${esc(s.url)}</td><td class="num">${s.coreScore}</td><td class="num">${s.metrics.wordCount}</td><td class="num">${s.metrics.readabilityScore}</td><td class="num">${s.metrics.imageAltCoveragePct != null ? s.metrics.imageAltCoveragePct : '-'}%</td><td class="num">${s.metrics.loadTimeMs}ms</td></tr>`
+    : `<tr><td>${esc(s.url)}</td><td colspan="5" style="color:var(--fail);">${esc(s.error)}</td></tr>`).join('');
+  return `
+    <h2 class="section-title">Side-by-side (real measured signals only - no traffic/ranking estimates)</h2>
+    <table class="compare-table"><thead><tr><th>Site</th><th>Score</th><th>Words</th><th>Readability</th><th>Alt coverage</th><th>Load time</th></tr></thead><tbody>${rows}</tbody></table>
+    ${d.leaderboard ? `<h2 class="section-title">Leaderboard: core score</h2><div class="list-box">${d.leaderboard.coreScore.map((r, i) => `<div class="check-row" style="grid-template-columns:20px 1fr auto;"><div>${i + 1}</div><div>${esc(r.url)}</div><div class="check-score">${r.value}</div></div>`).join('')}</div>` : ''}
+  `;
+}
+
+function renderAeo(d) {
+  const a = d.aeo;
+  return `
+    <div class="cards">
+      <div class="card"><div class="label">FAQ schema</div><div class="value" style="font-size:17px;"><span class="badge ${a.faqSchemaPresent ? 'pass' : 'fail'}">${a.faqSchemaPresent ? 'Present' : 'Missing'}</span></div></div>
+      <div class="card"><div class="label">HowTo schema</div><div class="value" style="font-size:17px;"><span class="badge ${a.howToSchemaPresent ? 'pass' : 'fail'}">${a.howToSchemaPresent ? 'Present' : 'Missing'}</span></div></div>
+      <div class="card"><div class="label">Question-format headings</div><div class="value">${a.questionFormattedHeadings.count}</div></div>
+      <div class="card"><div class="label">Concise opening?</div><div class="value" style="font-size:17px;"><span class="badge ${a.openingContent.isConciseEnoughForSnippet ? 'pass' : 'warning'}">${a.openingContent.isConciseEnoughForSnippet ? 'Yes' : 'No'}</span></div></div>
+    </div>
+    <h2 class="section-title">Opening content preview</h2>
+    <div class="list-box" style="padding:14px 16px;font-size:13.5px;color:var(--ink-soft);">${esc(a.openingContent.preview)}</div>
+    <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(a.disclaimer)}</p>
+  `;
+}
+
+function renderGeo(d) {
+  const g = d.geo;
+  const bots = Object.entries(g.aiBotAccess.bots || {}).map(([bot, status]) => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(bot)}</div><span class="badge ${status.includes('allowed') ? 'pass' : 'fail'}">${esc(status)}</span></div>`).join('');
+  return `
+    <div class="cards">
+      <div class="card"><div class="label">llms.txt</div><div class="value" style="font-size:17px;"><span class="badge ${g.llmsTxt.present ? 'pass' : 'fail'}">${g.llmsTxt.present ? 'Present' : 'Not found'}</span></div>${g.llmsTxt.present ? `<div class="sub">${g.llmsTxt.sizeBytes} bytes</div>` : ''}</div>
+      <div class="card"><div class="label">Author metadata</div><div class="value" style="font-size:17px;"><span class="badge ${g.citability.authorMetaPresent ? 'pass' : 'fail'}">${g.citability.authorMetaPresent ? 'Present' : 'Missing'}</span></div></div>
+      <div class="card"><div class="label">Canonical tag</div><div class="value" style="font-size:17px;"><span class="badge ${g.citability.hasCanonical ? 'pass' : 'fail'}">${g.citability.hasCanonical ? 'Present' : 'Missing'}</span></div></div>
+    </div>
+    <h2 class="section-title">AI crawler access (robots.txt)</h2>
+    <div class="list-box">${bots}</div>
+    <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(g.disclaimer)}</p>
+  `;
+}
+
+function renderAiOverview(d) {
+  const o = d.aiOverview;
+  return `
+    <div class="cards">
+      <div class="card"><div class="label">Readiness signals</div><div class="value" style="font-size:17px;">${esc(o.readinessSignalCount)}</div></div>
+      <div class="card"><div class="label">Structured data</div><div class="value" style="font-size:17px;"><span class="badge ${o.schema.hasStructuredData ? 'pass' : 'fail'}">${o.schema.hasStructuredData ? 'Present' : 'Missing'}</span></div></div>
+      <div class="card"><div class="label">Freshness metadata</div><div class="value" style="font-size:17px;"><span class="badge ${o.freshness.modifiedTimePresent ? 'pass' : 'fail'}">${o.freshness.modifiedTimePresent ? 'Present' : 'Missing'}</span></div></div>
+      <div class="card"><div class="label">HTTPS</div><div class="value" style="font-size:17px;"><span class="badge ${o.authoritySignals.httpsUsed ? 'pass' : 'fail'}">${o.authoritySignals.httpsUsed ? 'Yes' : 'No'}</span></div></div>
+    </div>
+    <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(o.disclaimer)}</p>
+  `;
+}
+
+function renderOptimize(d) {
+  const tierBadge = t => `<span class="badge ${t}">${t}</span>`;
+  return `
+    <div class="cards">
+      <div class="card"><div class="label">Pages analyzed</div><div class="value">${d.pagesAnalyzed}</div></div>
+      <div class="card"><div class="label">Average core score</div><div class="value" style="color:${scoreColor(d.avgCoreScore)}">${d.avgCoreScore}</div></div>
+      <div class="card"><div class="label">Master action items</div><div class="value">${d.masterActionList.length}</div></div>
+    </div>
+    <h2 class="section-title">Master action list (tiered across all engines)</h2>
+    <div class="list-box">${d.masterActionList.map(item => `<div class="check-row" style="grid-template-columns:auto 90px 1fr;"><div>${tierBadge(item.tier)}</div><div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);">${esc(item.source)}</div><div>${esc(item.action)}</div></div>`).join('') || '<div class="empty">No issues found.</div>'}</div>
+    ${d.keywordResult ? `<h2 class="section-title">Keyword: "${esc(d.keywordResult.keyword)}"</h2><div class="cards"><div class="card"><div class="label">Prominence</div><div class="value">${d.keywordResult.prominenceScore}</div></div><div class="card"><div class="label">Density</div><div class="value">${d.keywordResult.densityPct}%</div></div></div>` : ''}
+  `;
+}
+
+// ---- Init ----
+function init() {
+  renderNav();
+  renderAuth();
+  document.getElementById('content').innerHTML = TABS.map(t => `<div class="panel ${t.id === 'overview' ? 'active' : ''}" id="panel-${t.id}"><div class="empty">Enter a URL above and click Run to see ${t.label.toLowerCase()} results.</div></div>`).join('');
+  updateOptFields();
+  document.getElementById('run-btn').onclick = run;
+  document.getElementById('report-btn').onclick = downloadReport;
+  document.getElementById('url-input').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+}
+init();
+</script>
+</body>
+</html>
