@@ -34,7 +34,8 @@ async function analyzeTechnicalSite(siteResult, { checkBrokenLinks = true, maxLi
 
   // Broken internal links: sample-check a bounded number of unique internal links
   // found across pages that weren't already crawled successfully.
-  let brokenLinks = [];
+  let internalBrokenLinks = [];
+  let internalChecked = 0;
   if (checkBrokenLinks) {
     const crawledUrls = new Set(successfulPages.map(p => normalize(p.url)));
     const candidateLinks = new Set();
@@ -45,10 +46,33 @@ async function analyzeTechnicalSite(siteResult, { checkBrokenLinks = true, maxLi
       }
     }
     const toCheck = [...candidateLinks].slice(0, maxLinksToCheck);
+    internalChecked = toCheck.length;
     for (const link of toCheck) {
       const result = await crawl(link);
       if (!result.success || (result.statusCode && result.statusCode >= 400)) {
-        brokenLinks.push({ url: link, statusCode: result.statusCode || null, error: result.error || null });
+        internalBrokenLinks.push({ url: link, statusCode: result.statusCode || null, error: result.error || null });
+      }
+    }
+  }
+
+  // Broken outbound (external) links: same approach, applied to links pointing off-site.
+  // A dead outbound link is a real trust/UX signal, distinct from an internal 404.
+  let outboundBrokenLinks = [];
+  let outboundChecked = 0;
+  if (checkBrokenLinks) {
+    const externalLinks = new Set();
+    for (const p of successfulPages) {
+      for (const link of p.extracted.links.external) {
+        const norm = normalize(link);
+        if (norm) externalLinks.add(norm);
+      }
+    }
+    const toCheck = [...externalLinks].slice(0, maxLinksToCheck);
+    outboundChecked = toCheck.length;
+    for (const link of toCheck) {
+      const result = await crawl(link);
+      if (!result.success || (result.statusCode && result.statusCode >= 400)) {
+        outboundBrokenLinks.push({ url: link, statusCode: result.statusCode || null, error: result.error || null });
       }
     }
   }
@@ -60,11 +84,18 @@ async function analyzeTechnicalSite(siteResult, { checkBrokenLinks = true, maxLi
     httpsIssues,
     redirects,
     brokenLinks: {
-      checked: checkBrokenLinks ? Math.min(20, brokenLinks.length + (successfulPages.length ? maxLinksToCheck : 0)) : 0,
+      checked: internalChecked,
       note: checkBrokenLinks
-        ? `Sample-checked up to ${maxLinksToCheck} internal links not already crawled.`
+        ? `Sample-checked ${internalChecked} internal link(s) not already crawled (up to ${maxLinksToCheck}).`
         : 'Broken link checking disabled for this run.',
-      found: brokenLinks
+      found: internalBrokenLinks
+    },
+    outboundBrokenLinks: {
+      checked: outboundChecked,
+      note: checkBrokenLinks
+        ? `Sample-checked ${outboundChecked} outbound link(s) pointing to other sites (up to ${maxLinksToCheck}).`
+        : 'Broken link checking disabled for this run.',
+      found: outboundBrokenLinks
     }
   };
 }

@@ -31,4 +31,9 @@ function createUser({ email, passwordHash }) {
   return user;
 }
 
-module.exports = { findByEmail, createUser };
+/** For admin use only - never includes passwordHash. */
+function getAllUsersSafe() {
+  return readUsers().map(u => ({ id: u.id, email: u.email, createdAt: u.createdAt }));
+}
+
+module.exports = { findByEmail, createUser, getAllUsersSafe };

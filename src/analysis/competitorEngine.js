@@ -2,11 +2,22 @@ const { crawl } = require('../crawler/crawler');
 const { extract } = require('../extraction/extractor');
 const { analyze } = require('./aggregator');
 const { analyzeContent } = require('./contentIntelligenceEngine');
+const { getSearchInterest } = require('./keywordResearchEngine');
+
+function deriveBrandName(url) {
+  try {
+    const hostname = new URL(url).hostname.replace(/^www\./, '');
+    return hostname.split('.')[0];
+  } catch (_) {
+    return url;
+  }
+}
 
 /**
  * Compares 2+ sites using the exact same real Analysis Engine already used for single-site
  * analysis. Deliberately does NOT estimate traffic, rankings, or market share - those cannot
- * be measured from a public page and would be fabricated data.
+ * be measured from a public page and would be fabricated data. Brand search interest (Google
+ * Trends) is included as a real, free, directional signal - explicitly NOT a traffic estimate.
  */
 async function compareSites(urls) {
   const results = [];
@@ -19,6 +30,8 @@ async function compareSites(urls) {
     const extracted = extract(crawlResult.html, crawlResult.finalUrl || url);
     const analysis = analyze(extracted, crawlResult);
     const content = analyzeContent(extracted);
+    const brandName = deriveBrandName(crawlResult.finalUrl || url);
+    const brandInterest = await getSearchInterest(brandName, 3);
     results.push({
       url,
       success: true,
@@ -34,6 +47,14 @@ async function compareSites(urls) {
         readabilityScore: content.readability.score,
         internalLinkCount: extracted.links.internalCount,
         loadTimeMs: crawlResult.loadTimeMs
+      },
+      brandSearchInterest: {
+        brandName,
+        available: brandInterest.available,
+        averageInterest: brandInterest.available ? brandInterest.averageInterest : null,
+        trendDirection: brandInterest.available ? brandInterest.trendDirection : null,
+        reason: brandInterest.available ? null : brandInterest.reason,
+        note: 'Google Trends relative search interest in the brand name - NOT a traffic estimate. Real traffic cannot be measured for a site you don\'t own.'
       },
       failingChecks: analysis.checks.filter(c => c.status !== 'pass').map(c => c.id)
     });

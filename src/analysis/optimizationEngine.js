@@ -57,6 +57,7 @@ function buildMasterActionList({ successfulPages, technical, duplicateContent, a
 
   // Critical: broken links, HTTPS issues - these actively break trust or crawlability
   technical.brokenLinks.found.forEach(b => items.push({ tier: 'critical', source: 'Technical SEO', action: `Fix broken internal link: ${b.url} (${b.statusCode || b.error})` }));
+  technical.outboundBrokenLinks.found.forEach(b => items.push({ tier: 'high', source: 'Technical SEO', action: `Outbound link is broken: ${b.url} (${b.statusCode || b.error}) - update or remove it` }));
   technical.httpsIssues.forEach(h => items.push({ tier: 'critical', source: 'Technical SEO', action: `${h.issue}: ${h.url}` }));
 
   // High: duplicate titles/meta across pages, per-page fails with high weight

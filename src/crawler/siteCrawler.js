@@ -138,4 +138,4 @@ async function crawlSite(startUrl, { maxPages = 50 } = {}) {
   };
 }
 
-module.exports = { crawlSite };
+module.exports = { crawlSite, fetchSitemapUrls };

@@ -65,6 +65,12 @@
 
   .empty { padding: 48px 20px; text-align: center; color: var(--ink-faint); font-size: 13.5px; border: 1px dashed var(--line); border-radius: 10px; }
 
+  .verdict-banner { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 10px; margin-bottom: 20px; font-size: 14.5px; }
+  .verdict-banner.good { background: var(--pass-bg); color: #14563d; }
+  .verdict-banner.medium { background: var(--warn-bg); color: #6b4f08; }
+  .verdict-banner.poor { background: var(--fail-bg); color: #7a2626; }
+  .verdict-banner .verdict-badge { font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 6px; background: rgba(255,255,255,0.6); flex-shrink: 0; }
+
   .gauge-row { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
   .gauge-meta { flex: 1; min-width: 200px; }
   .gauge-meta .site { font-family: var(--mono); font-size: 14px; margin-bottom: 4px; }
@@ -76,8 +82,14 @@
   .card .value { font-family: var(--mono); font-size: 21px; font-weight: 600; }
   .card .sub { font-size: 11.5px; color: var(--ink-faint); margin-top: 3px; }
 
-  .check-row { display: grid; grid-template-columns: 18px 1fr auto auto; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .check-row-wrap { border-bottom: 1px solid var(--line); }
+  .check-row-wrap:last-child { border-bottom: none; }
+  .check-row-wrap .check-row { border-bottom: none; }
+  .check-row-wrap .metric-details { padding-left: 30px; margin-bottom: 8px; }
+  .check-row { display: grid; grid-template-columns: 18px 1fr auto 50px auto; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
   .check-row:last-child { border-bottom: none; }
+  .check-bar { width: 50px; height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .check-bar-fill { height: 100%; border-radius: 3px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; }
   .dot.pass { background: var(--pass); } .dot.warning { background: var(--warn); } .dot.fail { background: var(--fail); }
   .check-main .cat { font-family: var(--mono); font-size: 10px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -100,19 +112,151 @@
   table.compare-table th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; color: var(--ink-soft); letter-spacing: 0.04em; }
   table.compare-table td.num { font-family: var(--mono); }
 
+  .vitals-intro { background: var(--accent-soft); border-radius: 10px; padding: 16px 18px; font-size: 13.5px; color: #1a3a8f; margin-bottom: 20px; line-height: 1.6; }
+  .metric-card { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; background: var(--panel); }
+  .metric-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .metric-name { font-size: 15px; font-weight: 600; }
+  .metric-code { font-family: var(--mono); font-size: 10.5px; color: var(--ink-faint); }
+  .metric-value-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .metric-value { font-family: var(--mono); font-size: 28px; font-weight: 600; }
+  .metric-plain { font-size: 13px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 10px; }
+  .metric-source { font-size: 10.5px; color: var(--ink-faint); font-style: italic; margin-bottom: 10px; }
+  .metric-details summary { cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 0; user-select: none; }
+  .metric-details[open] summary { margin-bottom: 4px; }
+  .metric-details .why, .metric-details .fix { font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; padding: 6px 0; }
+  .metric-details .fix::before { content: 'How to improve it: '; font-weight: 600; color: var(--ink); }
+  .metric-details .why::before { content: 'Why it matters: '; font-weight: 600; color: var(--ink); }
+
+  .history-empty { text-align: center; padding: 60px 20px; color: var(--ink-soft); }
+  .history-empty svg { width: 40px; height: 40px; color: var(--ink-faint); margin-bottom: 14px; }
+  .history-list-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .history-list-row:last-child { border-bottom: none; }
+  .history-delta { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+  .history-delta.up { color: var(--pass); } .history-delta.down { color: var(--fail); } .history-delta.flat { color: var(--ink-faint); }
+
   .auth-form input { width: 100%; margin-bottom: 6px; }
   .auth-form button { width: 100%; margin-top: 4px; }
   .user-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .user-chip .email { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+  button.menu-toggle { display: none; }
+  .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(238,240,242,0.92); backdrop-filter: blur(2px); z-index: 50; align-items: center; justify-content: center; }
+  .loading-overlay.show { display: flex; }
+  .loading-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 40px 48px; text-align: center; max-width: 480px; width: 90%; box-shadow: 0 8px 24px rgba(18,24,31,0.08); }
+  .loading-badge { display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; background: var(--accent-soft); color: var(--accent); border-radius: 20px; padding: 5px 14px; margin-bottom: 18px; }
+  .loading-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .loading-sub { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--accent); font-weight: 500; margin-bottom: 30px; }
+  .loading-spinner { width: 15px; height: 15px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-steps { display: flex; align-items: center; }
+  .loading-step { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+  .loading-step .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--ink-faint); background: var(--panel); transition: all 0.3s; }
+  .loading-step.active .dot { border-color: var(--accent); color: var(--accent); }
+  .loading-step.done .dot { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .loading-step .label { font-size: 10.5px; color: var(--ink-faint); max-width: 80px; }
+  .loading-step.active .label, .loading-step.done .label { color: var(--ink); }
+  .loading-connector { flex: 1; height: 2px; background: var(--line); margin: 0 4px 22px; transition: background 0.3s; }
+  .loading-connector.done { background: var(--accent); }
+
+  .rail-overlay { display: none; position: fixed; inset: 0; background: rgba(18,24,31,0.4); z-index: 19; }
+
+  .connect-box { text-align: center; padding: 48px 24px; border: 1px dashed var(--line); border-radius: 12px; }
+  .connect-box svg { width: 36px; height: 36px; color: var(--ink-faint); margin-bottom: 14px; }
+  .connect-box p { font-size: 13.5px; color: var(--ink-soft); max-width: 380px; margin: 0 auto 18px; line-height: 1.6; }
+  .traffic-inputs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+  .traffic-inputs input { font-family: var(--mono); font-size: 12.5px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; width: 220px; }
+  .channel-bar-row { display: grid; grid-template-columns: 130px 1fr 50px; align-items: center; gap: 10px; padding: 8px 0; font-size: 12.5px; }
+  .channel-bar-track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .channel-bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
   @media (max-width: 760px) {
+    button.menu-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; background: var(--panel); border: 1px solid var(--line); margin-right: 8px; }
     .rail { position: fixed; z-index: 20; transform: translateX(-100%); transition: transform 0.2s; }
     .rail.open { transform: none; }
+    .rail-overlay.show { display: block; }
     .content, .topbar { padding-left: 16px; padding-right: 16px; }
+    .check-row { grid-template-columns: 16px 1fr auto; }
+    .check-bar { display: none; }
+  }
+
+  :root { --coral: #F2542D; --coral-dark: #D6431F; }
+  #landing { display: block; }
+  #app-shell { display: none; }
+  .landing-nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 48px; border-bottom: 1px solid var(--line); }
+  .landing-nav .mark { font-family: var(--mono); font-weight: 600; font-size: 16px; }
+  .landing-nav .tag { font-size: 10px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+  .landing-nav button.signin { background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 9px 18px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .landing-nav button.signin:hover { border-color: var(--ink); }
+
+  .hero { max-width: 780px; margin: 0 auto; padding: 72px 24px 40px; text-align: center; }
+  .hero .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; color: var(--accent); text-transform: uppercase; margin-bottom: 16px; }
+  .hero h1 { font-size: 42px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 18px; }
+  .hero h1 .accent { color: var(--coral); }
+  .hero .sub { font-size: 16px; color: var(--ink-soft); max-width: 520px; margin: 0 auto 36px; line-height: 1.6; }
+
+  .hero-search { display: flex; gap: 10px; max-width: 560px; margin: 0 auto; }
+  .hero-search input { flex: 1; font-family: var(--mono); font-size: 14px; padding: 16px 18px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; }
+  .hero-search input:focus { outline: none; border-color: var(--coral); }
+  .hero-search button { background: var(--coral); color: #fff; border: none; border-radius: 8px; padding: 16px 26px; font-family: var(--mono); font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+  .hero-search button:hover { background: var(--coral-dark); }
+
+  .value-pills { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 32px 0 8px; }
+  .value-pill { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 7px 14px; }
+  .value-pill strong { color: var(--ink); }
+
+  .hero-illustration { max-width: 640px; margin: 48px auto 0; }
+  .hero-note { font-size: 11.5px; color: var(--ink-faint); margin-top: 10px; }
+
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 30px; }
+    .hero-search { flex-direction: column; }
+    .landing-nav { padding: 16px 20px; }
   }
 </style>
 </head>
 <body>
+<div id="landing">
+  <nav class="landing-nav">
+    <div>
+      <div class="mark">SEO Analysis Engine</div>
+      <div class="tag">Measured, not guessed</div>
+    </div>
+    <button class="signin" id="landing-signin">Sign In</button>
+  </nav>
+  <section class="hero">
+    <div class="eyebrow">13 real analysis engines &middot; zero fabricated metrics</div>
+    <h1>Know exactly what's <span class="accent">actually</span> holding your website back</h1>
+    <p class="sub">Real crawl data, real Google PageSpeed metrics, real WHOIS &amp; SSL checks. Every number here is measured live from your page - never invented, never estimated without saying so.</p>
+    <div class="hero-search">
+      <input type="text" id="hero-url-input" placeholder="Enter your website URL" autocomplete="off">
+      <button id="hero-cta">Analyze My Website</button>
+    </div>
+    <div class="hero-note">Free to run &middot; no credit card &middot; results in seconds</div>
+    <div class="value-pills">
+      <div class="value-pill"><strong>Real</strong> Google PageSpeed data</div>
+      <div class="value-pill"><strong>Real</strong> WHOIS &amp; SSL checks</div>
+      <div class="value-pill"><strong>Real</strong> AI-crawler visibility</div>
+      <div class="value-pill">No fake Domain Authority</div>
+    </div>
+    <div class="hero-illustration">
+      <svg viewBox="0 0 640 280" width="100%" xmlns="http://www.w3.org/2000/svg">
+        <rect x="60" y="30" width="520" height="220" rx="14" fill="#FFFFFF" stroke="#D7DBE0" stroke-width="1.5"/>
+        <rect x="60" y="30" width="520" height="34" rx="14" fill="#F8F9FA" stroke="#D7DBE0" stroke-width="1.5"/>
+        <circle cx="82" cy="47" r="4" fill="#D7DBE0"/><circle cx="96" cy="47" r="4" fill="#D7DBE0"/><circle cx="110" cy="47" r="4" fill="#D7DBE0"/>
+        <circle cx="180" cy="150" r="58" fill="none" stroke="#E4E7EB" stroke-width="12"/>
+        <circle cx="180" cy="150" r="58" fill="none" stroke="#F2542D" stroke-width="12" stroke-linecap="round" stroke-dasharray="255 364" transform="rotate(-90 180 150)"/>
+        <text x="180" y="146" text-anchor="middle" font-family="IBM Plex Mono" font-size="30" font-weight="600" fill="#12181F">82</text>
+        <text x="180" y="166" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" letter-spacing="1.5" fill="#57626D">REAL SCORE</text>
+        <rect x="290" y="100" width="250" height="14" rx="4" fill="#E7F4EE"/><rect x="290" y="100" width="230" height="14" rx="4" fill="#1E8A5F"/>
+        <rect x="290" y="126" width="250" height="14" rx="4" fill="#FBF3E1"/><rect x="290" y="126" width="150" height="14" rx="4" fill="#A6740B"/>
+        <rect x="290" y="152" width="250" height="14" rx="4" fill="#FBEAEA"/><rect x="290" y="152" width="90" height="14" rx="4" fill="#C43D3D"/>
+        <rect x="290" y="178" width="250" height="14" rx="4" fill="#E7F4EE"/><rect x="290" y="178" width="210" height="14" rx="4" fill="#1E8A5F"/>
+        <path d="M300,225 L340,215 L380,218 L420,200 L460,205 L500,190 L530,195" fill="none" stroke="#2453FF" stroke-width="2.5"/>
+      </svg>
+    </div>
+  </section>
+</div>
+
+<div id="app-shell">
 <div class="shell">
   <aside class="rail" id="rail">
     <div class="rail-brand">
@@ -123,15 +267,25 @@
     <div class="rail-auth" id="rail-auth"></div>
   </aside>
 
+  <div class="rail-overlay" id="rail-overlay"></div>
+  <div class="loading-overlay" id="loading-overlay">
+    <div class="loading-card">
+      <div class="loading-badge" id="loading-badge">Analyzing</div>
+      <div class="loading-title" id="loading-title">Analyzing your website</div>
+      <div class="loading-sub"><div class="loading-spinner"></div><span id="loading-current-label">Fetching your page</span></div>
+      <div class="loading-steps" id="loading-steps"></div>
+    </div>
+  </div>
   <main>
     <div class="topbar">
       <div class="run-row">
+        <button class="ghost menu-toggle" id="menu-toggle" aria-label="Open menu">&#9776;</button>
         <input type="text" id="url-input" placeholder="example.com" autocomplete="off">
         <button class="primary" id="run-btn">Run</button>
         <button class="ghost" id="report-btn">Download PDF</button>
       </div>
       <div class="opt-row">
-        <div class="opt-field" id="field-keyword"><label>Keyword</label><input type="text" id="keyword-input" placeholder="target keyword"></div>
+        <div class="opt-field" id="field-keyword"><label>Keyword</label><input type="text" id="keyword-input" placeholder="target keyword"><button class="ghost small" id="research-btn" style="display:none;">Research Keyword (Trends)</button></div>
         <div class="opt-field" id="field-maxpages"><label>Max pages</label><input type="number" id="maxpages-input" value="10" min="1" max="50" style="width:70px"></div>
         <div class="opt-field" id="field-competitors"><label>Competitor URLs (comma-separated)</label><input type="text" id="competitors-input" placeholder="competitor1.com, competitor2.com" style="width:320px"></div>
       </div>
@@ -140,8 +294,62 @@
     <div class="content" id="content"></div>
   </main>
 </div>
+</div>
 
 <script>
+// Plain-language "what is this / why it matters / what to do" for every real check in the app.
+// Built as one shared dictionary so every tab explains itself consistently, not just the ones
+// that happened to get special attention.
+const EXPLAINERS = {
+  title_length: { what: 'The clickable headline that shows up in Google search results and browser tabs.', why: 'Too short wastes space Google gives you to sell the click; too long gets cut off with "...".', action: 'Aim for 50-60 characters that clearly describe the page.' },
+  meta_description_length: { what: 'The short summary text that appears under your title in search results.', why: "It doesn't directly boost rankings, but a good one is often the deciding factor in whether someone clicks your result over a competitor's.", action: 'Write a compelling 120-158 character summary of what the page offers.' },
+  h1_structure: { what: 'Your page\'s main heading - the biggest, most important title on the page itself (not the browser tab).', why: 'Search engines use it to understand your page\'s main topic. Multiple H1s send a confused, diluted signal.', action: 'Use exactly one H1 that clearly states what the page is about.' },
+  image_alt_coverage: { what: 'Alt text is a hidden description attached to each image.', why: 'Screen readers read it aloud for blind/low-vision visitors, and Google uses it to understand images since it can\'t truly "see" them.', action: 'Add a short, honest description to every meaningful image.' },
+  canonical_present: { what: 'A tag that tells search engines "this is the official version of this page."', why: 'Without it, duplicate or near-duplicate versions of a page (with tracking parameters, etc.) can confuse Google about which one to rank.', action: 'Add a canonical tag pointing to the preferred URL of this page.' },
+  viewport_present: { what: 'A setting that tells mobile browsers how to scale your page.', why: 'Without it, your site can appear tiny and unusable on phones - and Google ranks mobile experience directly.', action: 'Add a standard viewport meta tag to your page template.' },
+  lang_present: { what: 'A tag declaring what language the page is written in.', why: 'Screen readers use it to pick the right pronunciation, and search engines use it to serve your page to the right audience.', action: 'Add a lang attribute to your page\'s html tag.' },
+  structured_data: { what: 'Extra hidden code (schema.org markup) that describes your content in a format machines understand directly.', why: 'It powers rich search results (star ratings, FAQs, etc.) and helps AI tools understand your page correctly.', action: 'Add relevant structured data for your content type (article, product, FAQ, etc.).' },
+  robots_meta_indexable: { what: 'A tag that can tell search engines "do not show this page in search results."', why: 'If this is accidentally set, your page is invisible to search no matter how good it is.', action: 'Remove any noindex tag unless you specifically want this page hidden from search.' },
+  robots_txt_crawlable: { what: 'A site-wide file that tells search engines which pages they\'re allowed to visit.', why: 'If it blocks a page, Google can\'t crawl or rank it at all, regardless of content quality.', action: 'Update robots.txt to allow crawling of any page you want indexed.' },
+  http_status: { what: 'The response code your server sends back when a page is requested.', why: 'A non-200 status (like a 404 or 500) usually means the page is broken or missing entirely for visitors and search engines alike.', action: 'Investigate and fix the underlying server or routing issue.' },
+  content_depth_estimate: { what: 'A rough word-count-based proxy for how substantial the content is.', why: 'Very thin pages often struggle to rank for competitive terms since they don\'t fully answer the searcher\'s question.', action: 'Consider expanding content if it\'s unusually short for the topic.' },
+  load_time_estimate: { what: 'How long this one test request took to get a response from your server.', why: 'Slow-loading pages frustrate visitors and are a real (if minor) Google ranking factor.', action: 'For a fuller picture, check the Page Speed & Experience tab, which uses Google\'s own real measurement.' },
+  duplicate_titles: { what: 'Two or more pages on your site sharing the exact same title tag.', why: 'It makes it hard for Google (and visitors) to tell your pages apart in search results.', action: 'Give each page a unique, specific title.' },
+  duplicate_meta: { what: 'Two or more pages sharing the exact same meta description.', why: 'Same problem as duplicate titles - it blurs the distinction between your pages in search results.', action: 'Write a unique description for each page.' },
+  broken_links: { what: 'A link on your own site that points to a page that no longer exists.', why: 'Broken links waste the trust and time of visitors who click them, and can hurt how search engines perceive site quality.', action: 'Fix the link, or remove it if the destination is genuinely gone.' },
+  outbound_broken: { what: 'A link on your page pointing to another website that\'s no longer working.', why: "It's a small trust signal - visitors (and Google) notice when a site links to dead pages.", action: 'Update the link to a working page, or remove it.' },
+  https: { what: 'Whether the page is served over a secure (HTTPS) connection.', why: 'Browsers flag non-HTTPS pages as "not secure," and Google has confirmed HTTPS is a ranking signal.', action: 'Switch the site to HTTPS if it isn\'t already - most hosts offer free certificates.' },
+  https_issue: { what: 'Either the page isn\'t using a secure (HTTPS) connection, or a secure page is loading some insecure resources.', why: 'Browsers actively warn visitors about insecure pages, and Google treats HTTPS as a ranking signal.', action: 'Serve the page over HTTPS, and make sure every resource on it does too.' },
+  redirect: { what: 'This URL doesn\'t load directly - it bounces the visitor to a different URL first.', why: 'Each redirect adds a small delay, and long redirect chains can confuse both visitors and search engines.', action: 'Where possible, link directly to the final destination instead of a redirected URL.' },
+  readability: { what: 'A formula-based estimate (Flesch Reading Ease) of how easy your writing is to read.', why: 'Content that\'s harder to read than your audience expects can cause people to bounce before finishing.', action: 'If the score is lower than expected, try shorter sentences and simpler words.' },
+  duplicate_content: { what: 'Two pages on your site with very similar text.', why: 'Search engines may struggle to decide which version to rank, sometimes ranking neither well.', action: 'Differentiate the pages\' content, or canonicalize one to the other.' },
+  keyword_placement: { what: 'Whether your target keyword actually appears in the key places search engines weigh most.', why: 'A page can be great and still underperform if the target phrase is never actually placed where it matters.', action: 'Naturally work the keyword into any location marked missing below.' },
+  domain_age: { what: 'How long this domain has been registered, from public WHOIS records.', why: 'Older domains have had more time to build genuine trust and history - though this is one small signal among many.', action: 'Nothing to "fix" here - this simply reflects how long the domain has existed.' },
+  ssl_cert: { what: "Details of the site's security certificate, fetched with a live connection.", why: 'An expired or missing certificate breaks HTTPS entirely and triggers scary browser warnings for visitors.', action: 'Renew the certificate if it\'s expired or expiring soon.' },
+  site_size: { what: 'How many pages this site has, based on its sitemap or our crawl.', why: 'A larger, well-organized site often signals more depth and authority on a topic - though quality still matters more than quantity.', action: 'No direct action - this is informational.' },
+  social_profiles: { what: 'Whether the page links out to real social media profiles.', why: "It's a small, genuine signal of an actively maintained brand presence.", action: 'Add links to your real social profiles if you have them and they\'re missing.' },
+  missing_dimensions: { what: 'Images without a declared width and height in the HTML.', why: 'The browser doesn\'t know how much space to reserve, so the page jumps around as images load in - a real, measurable annoyance.', action: 'Add explicit width/height attributes (or a CSS aspect-ratio) to each image.' },
+  outdated_format: { what: 'Images using older formats like JPG or PNG instead of modern ones.', why: 'Modern formats like WebP/AVIF are typically 25-50% smaller at the same visual quality, meaning faster loading.', action: 'Convert key images to WebP or AVIF where your platform supports it.' },
+  oversized_image: { what: 'An image whose real file size (fetched live) is unusually large.', why: 'Big images are one of the most common causes of a slow-loading page.', action: 'Compress the image or serve a smaller version for web use.' },
+  heading_order: { what: 'Whether your heading levels (H1, H2, H3...) go in order without skipping.', why: 'Screen reader users often navigate by jumping between headings - a skipped level (H1 straight to H3) breaks that navigation.', action: 'Reorder headings so each level follows the previous one without gaps.' },
+  form_labels: { what: 'Whether every form field has a real, programmatically-linked label.', why: "Without one, a screen reader user has no idea what a field is asking for - they just hear \"edit text.\"", action: 'Add a <label> or aria-label to every input.' },
+  landmarks: { what: 'Structural regions of the page (header, navigation, main content, footer) marked so assistive tech can identify them.', why: 'Screen reader users can jump directly to these regions instead of tabbing through the whole page linearly.', action: 'Use semantic <header>, <nav>, <main>, and <footer> tags.' },
+  interactive_text: { what: 'Whether every button and link has text a screen reader can actually announce.', why: 'An icon-only button with no label is announced as just "button" - completely unusable for a screen reader user.', action: 'Add visible text, an aria-label, or a title to icon-only controls.' },
+  faq_schema: { what: 'Structured markup specifically for question-and-answer content.', why: 'It\'s one of the clearest signals you can give an AI or search engine that your content directly answers questions.', action: 'Add FAQPage schema if your page has genuine Q&A content.' },
+  ai_bot_access: { what: "Whether your robots.txt allows AI companies' crawlers (like GPTBot) to access your site.", why: 'If blocked, tools like ChatGPT or Perplexity cannot read or cite your content at all.', action: 'Update robots.txt if you want AI tools to be able to reference your content.' },
+  llms_txt: { what: 'An emerging convention (like robots.txt, but for AI) that gives AI crawlers guidance about your site.', why: 'Not yet universally adopted, but a forward-looking signal for AI-crawler friendliness.', action: 'Consider adding an llms.txt file if you want to be an early adopter.' }
+};
+
+function explainer(id, extraClass) {
+  const e = EXPLAINERS[id];
+  if (!e) return '';
+  return `<details class="metric-details ${extraClass || ''}"><summary>What is this &amp; what should I do?</summary>
+    <div class="why"><strong style="color:var(--ink);">What it is:</strong> ${esc(e.what)}</div>
+    <div class="why">${esc(e.why)}</div>
+    <div class="fix">${esc(e.action)}</div>
+  </details>`;
+}
+
 const ICONS = {
   overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>',
   technical: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 005.4-5.4l-2.5 2.5-2-2z"/></svg>',
@@ -151,19 +359,31 @@ const ICONS = {
   aeo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 17v-1a3 3 0 10-3-3"/><circle cx="12" cy="20.5" r=".6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg>',
   geo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18 14 14 0 010-18z"/></svg>',
   aioverview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l2 4 4 .6-3 3 .7 4.4-3.7-2-3.7 2 .7-4.4-3-3 4-.6z"/></svg>',
+  authority: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/></svg>',
+  vitals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg>',
+  images: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5-11 11"/></svg>',
+  accessibility: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="4" r="1.6" fill="currentColor" stroke="none"/><path d="M5 8l7 2 7-2M12 10v11M8 21l4-6 4 6"/></svg>',
+  history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 8v5l3 2"/></svg>',
+  traffic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l6-6 4 4 8-8M21 7v6h-6"/></svg>',
   optimize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor" stroke="none"/></svg>'
 };
 
 const TABS = [
-  { id: 'overview', label: 'Overview', endpoint: '/analyze', auth: false },
-  { id: 'technical', label: 'Technical SEO', endpoint: '/technical-seo', auth: true, opts: ['maxpages'] },
-  { id: 'content', label: 'Content Intelligence', endpoint: '/content-intelligence', auth: true, opts: ['maxpages'] },
-  { id: 'keywords', label: 'Keyword Engine', endpoint: '/keyword-analysis', auth: true, opts: ['keyword'], requiresKeyword: true },
-  { id: 'competitors', label: 'Competitor Intel', endpoint: '/compare', auth: true, opts: ['competitors'], requiresCompetitors: true },
-  { id: 'aeo', label: 'AEO', endpoint: '/aeo', auth: true },
-  { id: 'geo', label: 'GEO', endpoint: '/geo', auth: true },
-  { id: 'aioverview', label: 'AI Overview', endpoint: '/ai-overview', auth: true },
-  { id: 'optimize', label: 'Full Optimization', endpoint: '/optimize', auth: true, opts: ['maxpages', 'keyword'] }
+  { id: 'overview', label: 'Website Overview', tip: 'Your overall score and the most important fixes.', endpoint: '/analyze', auth: false },
+  { id: 'technical', label: 'Technical Checkup', tip: 'Behind-the-scenes issues like broken links and duplicate pages.', endpoint: '/technical-seo', auth: true, opts: ['maxpages'] },
+  { id: 'content', label: 'Content Quality', tip: 'How readable and well-written your pages are.', endpoint: '/content-intelligence', auth: true, opts: ['maxpages'] },
+  { id: 'keywords', label: 'Keyword Checker', tip: 'Check how well a specific word or phrase is used on your page, and research it.', endpoint: '/keyword-analysis', auth: true, opts: ['keyword'], requiresKeyword: true },
+  { id: 'competitors', label: 'Compare Competitors', tip: 'See how your site stacks up against others, side by side.', endpoint: '/compare', auth: true, opts: ['competitors'], requiresCompetitors: true },
+  { id: 'aeo', label: 'Quick-Answer Readiness', tip: 'AEO: how easily your content can be pulled into voice assistants and "answer box" search results.', endpoint: '/aeo', auth: true },
+  { id: 'geo', label: 'AI Chatbot Visibility', tip: 'GEO: whether AI tools like ChatGPT and Perplexity can access and cite your content.', endpoint: '/geo', auth: true },
+  { id: 'aioverview', label: 'Google AI Search Readiness', tip: 'Signals related to appearing in Google\'s AI-generated search summaries.', endpoint: '/ai-overview', auth: true },
+  { id: 'authority', label: 'Authority Signals', tip: 'A custom trust/maturity score from domain age, HTTPS, and site depth. NOT the same as Moz Domain Authority - that requires data we don\'t have access to.', endpoint: '/authority-signals', auth: true },
+  { id: 'vitals', label: 'Page Speed & Experience', tip: 'Core Web Vitals: official Google metrics for how fast and stable your page feels to real visitors.', endpoint: '/core-web-vitals', auth: true },
+  { id: 'images', label: 'Image Checkup', tip: 'Real image file sizes, missing dimensions (causes layout shift), and outdated formats.', endpoint: '/image-optimization', auth: true },
+  { id: 'accessibility', label: 'Accessibility Checkup', tip: 'Real, measurable checks for screen reader and keyboard users - labels, heading order, landmarks.', endpoint: '/accessibility', auth: true },
+  { id: 'history', label: 'Score History', tip: 'Tracks your score over time for this URL, based on scans you\'ve run while logged in.', endpoint: '/score-history', auth: true, isGet: true },
+  { id: 'traffic', label: 'My Traffic', tip: 'Real traffic data from YOUR OWN connected Google Analytics + Search Console. Not available for sites you don\'t own.', auth: true, custom: true },
+  { id: 'optimize', label: 'Complete Website Report', tip: 'Runs every check at once and gives you one prioritized to-do list.', endpoint: '/optimize', auth: true, opts: ['maxpages', 'keyword'] }
 ];
 
 let state = {
@@ -197,12 +417,61 @@ function gaugeSVG(score, size = 168) {
   </svg>`;
 }
 
+function verdict(score, issueCount) {
+  if (score >= 85) return { tier: 'good', badge: 'Good', sentence: `Your website is in good shape.${issueCount ? ` There ${issueCount === 1 ? 'is' : 'are'} still ${issueCount} minor ${issueCount === 1 ? 'thing' : 'things'} worth fixing.` : ''}` };
+  if (score >= 50) return { tier: 'medium', badge: 'Needs work', sentence: `Your website is okay, but has ${issueCount || 'a few'} issue${issueCount === 1 ? '' : 's'} worth fixing to improve how it performs in search.` };
+  return { tier: 'poor', badge: 'Needs attention', sentence: `Your website has ${issueCount || 'several'} significant issue${issueCount === 1 ? '' : 's'} holding it back — worth addressing soon.` };
+}
+
+function verdictBanner(score, issueCount) {
+  const v = verdict(score, issueCount);
+  return `<div class="verdict-banner ${v.tier}"><span class="verdict-badge">${v.badge}</span><span>${esc(v.sentence)}</span></div>`;
+}
+
+function lineChartSVG(points, width = 560, height = 130) {
+  if (!points.length) return '<div class="empty">No trend data to chart.</div>';
+  const pad = 22;
+  const stepX = (width - pad * 2) / Math.max(1, points.length - 1);
+  const coords = points.map((p, i) => [pad + i * stepX, height - pad - (p.value / 100) * (height - pad * 2)]);
+  const pathD = coords.map((c, i) => (i === 0 ? 'M' : 'L') + c[0].toFixed(1) + ',' + c[1].toFixed(1)).join(' ');
+  const areaD = pathD + ` L${coords[coords.length - 1][0].toFixed(1)},${height - pad} L${coords[0][0].toFixed(1)},${height - pad} Z`;
+  let grid = '';
+  [0, 50, 100].forEach(v => {
+    const y = height - pad - (v / 100) * (height - pad * 2);
+    grid += `<line x1="${pad}" y1="${y.toFixed(1)}" x2="${width - pad}" y2="${y.toFixed(1)}" stroke="#E4E7EB" stroke-width="1"/><text x="2" y="${(y + 3).toFixed(1)}" font-family="IBM Plex Mono" font-size="9" fill="#8992A0">${v}</text>`;
+  });
+  return `<svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+    ${grid}
+    <path d="${areaD}" fill="#2453FF" fill-opacity="0.08"/>
+    <path d="${pathD}" fill="none" stroke="#2453FF" stroke-width="2"/>
+    <text x="${pad}" y="${height - 4}" font-family="IBM Plex Mono" font-size="9" fill="#8992A0">${esc(points[0].date)}</text>
+    <text x="${width - pad}" y="${height - 4}" text-anchor="end" font-family="IBM Plex Mono" font-size="9" fill="#8992A0">${esc(points[points.length - 1].date)}</text>
+  </svg>`;
+}
+
+function barChartSVG(items, width = 560) {
+  const barH = 26, gap = 12, labelW = 130;
+  const h = items.length * (barH + gap);
+  const bars = items.map((item, i) => {
+    const y = i * (barH + gap);
+    const bw = Math.max(2, (item.value / 100) * (width - labelW - 50));
+    return `<text x="${labelW - 8}" y="${y + barH / 2 + 4}" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="#57626D">${esc(item.label.length > 22 ? item.label.slice(0, 22) + '...' : item.label)}</text>
+      <rect x="${labelW}" y="${y}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="${scoreColor(item.value)}"/>
+      <text x="${labelW + bw + 8}" y="${y + barH / 2 + 4}" font-family="IBM Plex Mono" font-size="12" font-weight="600" fill="#12181F">${item.value}</text>`;
+  }).join('');
+  return `<svg width="100%" height="${h}" viewBox="0 0 ${width} ${h}">${bars}</svg>`;
+}
+
 function checkRow(c) {
-  return `<div class="check-row">
+  return `<div class="check-row-wrap">
+  <div class="check-row">
     <div class="dot ${c.status}"></div>
     <div class="check-main"><div class="cat">${c.category}</div><div>${c.message}</div></div>
     <div class="check-value">${c.measuredValue}</div>
+    <div class="check-bar"><div class="check-bar-fill" style="width:${Math.max(0, Math.min(100, c.score))}%;background:${scoreColor(c.score)}"></div></div>
     <div class="check-score" style="color:${scoreColor(c.score)}">${c.score}</div>
+  </div>
+  ${explainer(c.id)}
   </div>`;
 }
 
@@ -246,7 +515,7 @@ async function doAuth(path) {
 // ---- Nav ----
 function renderNav() {
   const el = document.getElementById('nav-list');
-  el.innerHTML = TABS.map(t => `<div class="nav-item ${t.id === state.activeTab ? 'active' : ''}" data-tab="${t.id}">${ICONS[t.id]}<span>${t.label}</span></div>`).join('');
+  el.innerHTML = TABS.map(t => `<div class="nav-item ${t.id === state.activeTab ? 'active' : ''}" data-tab="${t.id}" title="${esc(t.tip)}">${ICONS[t.id]}<span>${t.label}</span></div>`).join('');
   el.querySelectorAll('.nav-item').forEach(item => item.onclick = () => switchTab(item.dataset.tab));
 }
 
@@ -254,7 +523,11 @@ function switchTab(id) {
   state.activeTab = id;
   renderNav();
   updateOptFields();
+  document.getElementById('rail').classList.remove('open');
+  document.getElementById('rail-overlay').classList.remove('show');
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+  const tab = TABS.find(t => t.id === id);
+  if (tab.custom) { if (tab.id === 'traffic') loadTrafficTab(); return; }
   const cached = state.cache[id + ':' + currentUrl()];
   if (cached) renderPanel(id, cached);
   else if (currentUrl()) run();
@@ -266,27 +539,77 @@ function updateOptFields() {
   document.getElementById('field-keyword').classList.toggle('show', opts.includes('keyword'));
   document.getElementById('field-maxpages').classList.toggle('show', opts.includes('maxpages'));
   document.getElementById('field-competitors').classList.toggle('show', opts.includes('competitors'));
+  document.getElementById('research-btn').style.display = state.activeTab === 'keywords' ? 'inline-block' : 'none';
 }
 
 function currentUrl() { return document.getElementById('url-input').value.trim(); }
 
 // ---- Run ----
-async function apiPost(path, body, needsAuth) {
+async function apiGet(path) {
+  const headers = {};
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const res = await fetch(path, { headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+async function apiPost(path, body) {
   const headers = { 'Content-Type': 'application/json' };
-  if (needsAuth && state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
   const res = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
 
+const LOADING_STAGES = ['Fetching your page', 'Running analysis', 'Preparing results'];
+
+function renderLoadingSteps(activeIndex) {
+  const el = document.getElementById('loading-steps');
+  el.innerHTML = LOADING_STAGES.map((label, i) => {
+    const stepHtml = `<div class="loading-step ${i < activeIndex ? 'done' : i === activeIndex ? 'active' : ''}"><div class="dot">${i < activeIndex ? '&#10003;' : i + 1}</div><div class="label">${esc(label)}</div></div>`;
+    const connector = i < LOADING_STAGES.length - 1 ? `<div class="loading-connector ${i < activeIndex ? 'done' : ''}"></div>` : '';
+    return stepHtml + connector;
+  }).join('');
+}
+
+/**
+ * Shows real staged progress while a real request is in flight. Stages advance on a
+ * reasonable timer to reflect roughly how long each real phase (fetch, analyze, format)
+ * tends to take, but the overlay never claims "done" until the actual response arrives -
+ * if the real request is slower than the simulated stages, the last stage just keeps
+ * spinning rather than falsely showing completion.
+ */
+function startLoading(title, badge) {
+  document.getElementById('loading-title').textContent = title;
+  document.getElementById('loading-badge').textContent = badge;
+  document.getElementById('loading-overlay').classList.add('show');
+  let stage = 0;
+  renderLoadingSteps(0);
+  document.getElementById('loading-current-label').textContent = LOADING_STAGES[0];
+  const timer = setInterval(() => {
+    if (stage < LOADING_STAGES.length - 1) {
+      stage++;
+      renderLoadingSteps(stage);
+      document.getElementById('loading-current-label').textContent = LOADING_STAGES[stage];
+    }
+  }, 1400);
+  return function finish() {
+    clearInterval(timer);
+    renderLoadingSteps(LOADING_STAGES.length);
+    setTimeout(() => document.getElementById('loading-overlay').classList.remove('show'), 250);
+  };
+}
+
 async function run() {
+  const tab = TABS.find(t => t.id === state.activeTab);
+  if (tab.custom) { if (tab.id === 'traffic') loadTrafficTab(); return; }
   const url = currentUrl();
   const statusEl = document.getElementById('status-line');
   statusEl.className = ''; statusEl.textContent = '';
   if (!url) { statusEl.className = 'error'; statusEl.textContent = 'Enter a URL to analyze.'; return; }
 
-  const tab = TABS.find(t => t.id === state.activeTab);
   if (tab.auth && !state.token) { statusEl.className = 'error'; statusEl.textContent = 'Log in to use this engine (see the panel in the left rail).'; return; }
   if (tab.requiresKeyword && !document.getElementById('keyword-input').value.trim()) { statusEl.className = 'error'; statusEl.textContent = 'Enter a target keyword first.'; return; }
   if (tab.requiresCompetitors && !document.getElementById('competitors-input').value.trim()) { statusEl.className = 'error'; statusEl.textContent = 'Enter at least one competitor URL.'; return; }
@@ -294,6 +617,7 @@ async function run() {
   const runBtn = document.getElementById('run-btn');
   runBtn.disabled = true;
   statusEl.textContent = `Running ${tab.label}...`;
+  const finishLoading = startLoading(`Analyzing ${url}`, tab.label);
 
   try {
     let body = { url };
@@ -304,7 +628,9 @@ async function run() {
       const others = document.getElementById('competitors-input').value.split(',').map(s => s.trim()).filter(Boolean);
       body = { urls: [url, ...others] };
     }
-    const data = await apiPost(tab.endpoint, body, tab.auth);
+    const data = tab.isGet
+      ? await apiGet(`${tab.endpoint}?url=${encodeURIComponent(url)}`)
+      : await apiPost(tab.endpoint, body);
     state.cache[tab.id + ':' + url] = data;
     renderPanel(tab.id, data);
     statusEl.textContent = `Done - ${tab.label} for ${url}`;
@@ -313,7 +639,52 @@ async function run() {
     statusEl.textContent = e.message;
   } finally {
     runBtn.disabled = false;
+    finishLoading();
   }
+}
+
+async function runKeywordResearch() {
+  const keyword = document.getElementById('keyword-input').value.trim();
+  const statusEl = document.getElementById('status-line');
+  if (!keyword) { statusEl.className = 'error'; statusEl.textContent = 'Enter a keyword first.'; return; }
+  if (!state.token) { statusEl.className = 'error'; statusEl.textContent = 'Log in to research keywords.'; return; }
+  statusEl.className = ''; statusEl.textContent = `Researching "${keyword}"...`;
+  try {
+    const data = await apiPost('/keyword-research', { keyword });
+    let box = document.getElementById('keyword-research-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'keyword-research-box';
+      document.getElementById('panel-keywords').appendChild(box);
+    }
+    box.innerHTML = renderKeywordResearch(data);
+    statusEl.textContent = `Research done for "${keyword}"`;
+  } catch (e) { statusEl.className = 'error'; statusEl.textContent = e.message; }
+}
+
+function renderKeywordResearch(d) {
+  const si = d.searchInterest;
+  const rq = d.relatedQueries;
+  const ac = d.autocomplete;
+  return `
+    <h2 class="section-title">Search interest over time (Google Trends) - "${esc(d.keyword)}"</h2>
+    ${si.available
+      ? `<div class="list-box" style="padding:12px 16px;">${lineChartSVG(si.dataPoints)}</div>
+        <div class="cards" style="margin-top:12px;">
+          <div class="card"><div class="label">Average relative interest</div><div class="value">${si.averageInterest}/100</div><div class="sub">${esc(si.note)}</div></div>
+          <div class="card"><div class="label">Trend direction</div><div class="value" style="font-size:17px;"><span class="badge ${si.trendDirection === 'rising' ? 'pass' : si.trendDirection === 'falling' ? 'fail' : 'medium'}">${esc(si.trendDirection)}</span></div></div>
+        </div>`
+      : `<div class="empty">Trend data unavailable: ${esc(si.reason)}</div>`}
+    <h2 class="section-title">Related queries people also search</h2>
+    ${rq.available && (rq.top.length || rq.rising.length)
+      ? `<div>${[...rq.top, ...rq.rising].map(q => `<span class="badge medium" style="margin:2px 4px 2px 0;">${esc(q.query)}</span>`).join('')}</div>`
+      : `<div class="empty">Related queries unavailable${rq.reason ? ': ' + esc(rq.reason) : ' for this keyword.'}</div>`}
+    <h2 class="section-title">Autocomplete suggestions</h2>
+    ${ac.available && ac.suggestions.length
+      ? `<div>${ac.suggestions.map(s => `<span class="badge medium" style="margin:2px 4px 2px 0;">${esc(s)}</span>`).join('')}</div>`
+      : `<div class="empty">Autocomplete unavailable${ac.reason ? ': ' + esc(ac.reason) : '.'}</div>`}
+    <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(d.disclaimer)}</p>
+  `;
 }
 
 async function downloadReport() {
@@ -336,19 +707,21 @@ async function downloadReport() {
 
 // ---- Render panels ----
 function renderPanel(id, data) {
-  const fns = { overview: renderOverview, technical: renderTechnical, content: renderContent, keywords: renderKeywords, competitors: renderCompetitors, aeo: renderAeo, geo: renderGeo, aioverview: renderAiOverview, optimize: renderOptimize };
+  const fns = { overview: renderOverview, technical: renderTechnical, content: renderContent, keywords: renderKeywords, competitors: renderCompetitors, aeo: renderAeo, geo: renderGeo, aioverview: renderAiOverview, authority: renderAuthority, vitals: renderVitals, images: renderImages, accessibility: renderAccessibility, history: renderHistory, optimize: renderOptimize };
   document.getElementById('panel-' + id).innerHTML = fns[id](data);
 }
 
 function renderOverview(d) {
   const a = d.analysis;
+  const issueCount = a.checks.filter(c => c.status !== 'pass').length;
   return `
+    ${verdictBanner(a.coreScore, issueCount)}
     <div class="gauge-row">${gaugeSVG(a.coreScore)}<div class="gauge-meta"><div class="site">${esc(d.finalUrl || d.url)}</div><div class="basis">${esc(a.coreScoreBasis)} &middot; HTTP ${d.statusCode} &middot; ${d.loadTimeMs}ms</div></div></div>
-    <h2 class="section-title">Measured checks</h2>
+    <h2 class="section-title">Detailed checks</h2>
     <div class="list-box">${a.checks.map(checkRow).join('')}</div>
     <h2 class="section-title">Estimated signals</h2>
     <div class="list-box">${a.estimatedSignals.map(checkRow).join('')}</div>
-    <h2 class="section-title">Recommendations</h2>
+    <h2 class="section-title">What to fix</h2>
     ${renderRecs([...d.recommendations.coreIssues, ...d.recommendations.estimatedIssues])}
   `;
 }
@@ -366,17 +739,22 @@ function renderTechnical(d) {
       <div class="card"><div class="label">Sitemap found</div><div class="value">${d.discovery.sitemapFound ? 'Yes' : 'No'}</div></div>
       <div class="card"><div class="label">Duplicate titles</div><div class="value">${t.duplicateTitles.length}</div></div>
       <div class="card"><div class="label">Duplicate meta desc.</div><div class="value">${t.duplicateMetaDescriptions.length}</div></div>
-      <div class="card"><div class="label">Broken links found</div><div class="value">${t.brokenLinks.found.length}</div></div>
+      <div class="card"><div class="label">Broken internal links</div><div class="value">${t.brokenLinks.found.length}</div></div>
+      <div class="card"><div class="label">Broken outbound links</div><div class="value">${t.outboundBrokenLinks.found.length}</div></div>
       <div class="card"><div class="label">HTTPS/mixed-content issues</div><div class="value">${t.httpsIssues.length}</div></div>
     </div>
     <h2 class="section-title">Duplicate titles</h2>
-    ${t.duplicateTitles.length ? `<div class="list-box">${t.duplicateTitles.map(x => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>"${esc(x.value)}" &mdash; ${x.urls.map(esc).join(', ')}</div><span class="badge high">${x.count}x</span></div>`).join('')}</div>` : '<div class="empty">No duplicate titles found.</div>'}
+    ${t.duplicateTitles.length ? `<div class="list-box">${t.duplicateTitles.map(x => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>"${esc(x.value)}" &mdash; ${x.urls.map(esc).join(', ')}</div><span class="badge high">${x.count}x</span></div>`).join('')}${explainer('duplicate_titles')}</div>` : '<div class="empty">No duplicate titles found.</div>'}
     <h2 class="section-title">Duplicate meta descriptions</h2>
-    ${t.duplicateMetaDescriptions.length ? `<div class="list-box">${t.duplicateMetaDescriptions.map(x => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>"${esc(x.value.slice(0, 80))}..." &mdash; ${x.urls.map(esc).join(', ')}</div><span class="badge high">${x.count}x</span></div>`).join('')}</div>` : '<div class="empty">No duplicate meta descriptions found.</div>'}
-    <h2 class="section-title">Broken links (${t.brokenLinks.note})</h2>
-    ${t.brokenLinks.found.length ? `<div class="list-box">${t.brokenLinks.found.map(b => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(b.url)}</div><span class="badge fail">${esc(b.statusCode || b.error)}</span></div>`).join('')}</div>` : '<div class="empty">No broken links found in the sample checked.</div>'}
+    ${t.duplicateMetaDescriptions.length ? `<div class="list-box">${t.duplicateMetaDescriptions.map(x => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>"${esc(x.value.slice(0, 80))}..." &mdash; ${x.urls.map(esc).join(', ')}</div><span class="badge high">${x.count}x</span></div>`).join('')}${explainer('duplicate_meta')}</div>` : '<div class="empty">No duplicate meta descriptions found.</div>'}
+    <h2 class="section-title">Broken internal links (${t.brokenLinks.note})</h2>
+    ${t.brokenLinks.found.length ? `<div class="list-box">${t.brokenLinks.found.map(b => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(b.url)}</div><span class="badge fail">${esc(b.statusCode || b.error)}</span></div>`).join('')}${explainer('broken_links')}</div>` : '<div class="empty">No broken links found in the sample checked.</div>'}
+    <h2 class="section-title">Broken outbound links (${t.outboundBrokenLinks.note})</h2>
+    ${t.outboundBrokenLinks.found.length ? `<div class="list-box">${t.outboundBrokenLinks.found.map(b => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(b.url)}</div><span class="badge fail">${esc(b.statusCode || b.error)}</span></div>`).join('')}${explainer('outbound_broken')}</div>` : '<div class="empty">No broken outbound links found in the sample checked.</div>'}
+    <h2 class="section-title">HTTPS &amp; mixed-content issues</h2>
+    ${t.httpsIssues.length ? `<div class="list-box" style="margin-bottom:12px;">${t.httpsIssues.map(h => `<div class="check-row" style="grid-template-columns:1fr;"><div>${esc(h.url)}: ${esc(h.issue)}</div></div>`).join('')}${explainer('https_issue')}</div>` : '<div class="empty">No HTTPS or mixed-content issues found.</div>'}
     <h2 class="section-title">Redirects</h2>
-    ${t.redirects.length ? `<div class="list-box">${t.redirects.map(r => `<div class="check-row" style="grid-template-columns:1fr;"><div>${esc(r.from)} &rarr; ${esc(r.to)}</div></div>`).join('')}</div>` : '<div class="empty">No redirects detected.</div>'}
+    ${t.redirects.length ? `<div class="list-box">${t.redirects.map(r => `<div class="check-row" style="grid-template-columns:1fr;"><div>${esc(r.from)} &rarr; ${esc(r.to)}</div></div>`).join('')}${explainer('redirect')}</div>` : '<div class="empty">No redirects detected.</div>'}
   `;
 }
 
@@ -391,12 +769,13 @@ function renderContent(d) {
           <div><div class="label">Word count</div><div class="value" style="font-size:17px;">${p.content.wordCount}</div></div>
           <div><div class="label">Text/HTML ratio</div><div class="value" style="font-size:17px;">${p.content.textToHtmlRatio.value}%</div></div>
         </div>
+        ${explainer('readability')}
         <div class="label" style="margin-top:12px;">Top keywords</div>
         <div>${p.content.topKeywords.map(k => `<span class="badge medium" style="margin:2px 4px 2px 0;">${esc(k.word)} &middot; ${k.density}%</span>`).join('')}</div>
       </div>
     `).join('')}
     <h2 class="section-title">Duplicate content across pages</h2>
-    ${d.duplicateContent.length ? `<div class="list-box">${d.duplicateContent.map(p => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(p.pageA)} &harr; ${esc(p.pageB)}</div><span class="badge warning">${p.similarity}% similar</span></div>`).join('')}</div>` : '<div class="empty">No near-duplicate content detected.</div>'}
+    ${d.duplicateContent.length ? `<div class="list-box">${d.duplicateContent.map(p => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(p.pageA)} &harr; ${esc(p.pageB)}</div><span class="badge warning">${p.similarity}% similar</span></div>`).join('')}${explainer('duplicate_content')}</div>` : '<div class="empty">No near-duplicate content detected.</div>'}
   `;
 }
 
@@ -411,7 +790,7 @@ function renderKeywords(d) {
       <div class="card"><div class="label">Prominence score</div><div class="value">${k.prominenceScore}</div><div class="sub">${esc(k.prominenceNote)}</div></div>
     </div>
     <h2 class="section-title">Placement</h2>
-    <div class="list-box">${placementRows}</div>
+    <div class="list-box">${placementRows}${explainer('keyword_placement')}</div>
     <h2 class="section-title">Related terms on page</h2>
     <div>${k.relatedTermsOnPage.map(t => `<span class="badge medium" style="margin:2px 4px 2px 0;">${esc(t.word)} &times;${t.count}</span>`).join('') || '<span style="color:var(--ink-faint);font-size:13px;">None found.</span>'}</div>
   `;
@@ -419,11 +798,15 @@ function renderKeywords(d) {
 
 function renderCompetitors(d) {
   const rows = d.sites.map(s => s.success
-    ? `<tr><td>${esc(s.url)}</td><td class="num">${s.coreScore}</td><td class="num">${s.metrics.wordCount}</td><td class="num">${s.metrics.readabilityScore}</td><td class="num">${s.metrics.imageAltCoveragePct != null ? s.metrics.imageAltCoveragePct : '-'}%</td><td class="num">${s.metrics.loadTimeMs}ms</td></tr>`
-    : `<tr><td>${esc(s.url)}</td><td colspan="5" style="color:var(--fail);">${esc(s.error)}</td></tr>`).join('');
+    ? `<tr><td>${esc(s.url)}</td><td class="num">${s.coreScore}</td><td class="num">${s.metrics.wordCount}</td><td class="num">${s.metrics.readabilityScore}</td><td class="num">${s.metrics.imageAltCoveragePct != null ? s.metrics.imageAltCoveragePct : '-'}%</td><td class="num">${s.metrics.loadTimeMs}ms</td><td class="num">${s.brandSearchInterest.available ? s.brandSearchInterest.averageInterest + '/100' : 'n/a'}</td></tr>`
+    : `<tr><td>${esc(s.url)}</td><td colspan="6" style="color:var(--fail);">${esc(s.error)}</td></tr>`).join('');
+  const chartItems = d.sites.filter(s => s.success).map(s => ({ label: s.url.replace(/^https?:\/\//, ''), value: s.coreScore }));
   return `
+    <h2 class="section-title">Score comparison</h2>
+    ${chartItems.length ? `<div class="list-box" style="padding:14px 16px;">${barChartSVG(chartItems)}</div>` : '<div class="empty">No successful sites to chart.</div>'}
     <h2 class="section-title">Side-by-side (real measured signals only - no traffic/ranking estimates)</h2>
-    <table class="compare-table"><thead><tr><th>Site</th><th>Score</th><th>Words</th><th>Readability</th><th>Alt coverage</th><th>Load time</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="compare-table"><thead><tr><th>Site</th><th>Score</th><th>Words</th><th>Readability</th><th>Alt coverage</th><th>Load time</th><th>Brand search interest</th></tr></thead><tbody>${rows}</tbody></table>
+    <p style="font-size:11.5px;color:var(--ink-faint);margin-top:8px;">"Brand search interest" is real Google Trends data for how often the brand name is searched, relative to its own peak - it is NOT a traffic estimate. Real traffic for a site you don't own cannot be measured.</p>
     ${d.leaderboard ? `<h2 class="section-title">Leaderboard: core score</h2><div class="list-box">${d.leaderboard.coreScore.map((r, i) => `<div class="check-row" style="grid-template-columns:20px 1fr auto;"><div>${i + 1}</div><div>${esc(r.url)}</div><div class="check-score">${r.value}</div></div>`).join('')}</div>` : ''}
   `;
 }
@@ -431,6 +814,7 @@ function renderCompetitors(d) {
 function renderAeo(d) {
   const a = d.aeo;
   return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 20px;">Checks whether your content is structured in a way that's easy to pull into voice assistant answers and Google's "answer box" results.</p>
     <div class="cards">
       <div class="card"><div class="label">FAQ schema</div><div class="value" style="font-size:17px;"><span class="badge ${a.faqSchemaPresent ? 'pass' : 'fail'}">${a.faqSchemaPresent ? 'Present' : 'Missing'}</span></div></div>
       <div class="card"><div class="label">HowTo schema</div><div class="value" style="font-size:17px;"><span class="badge ${a.howToSchemaPresent ? 'pass' : 'fail'}">${a.howToSchemaPresent ? 'Present' : 'Missing'}</span></div></div>
@@ -439,6 +823,7 @@ function renderAeo(d) {
     </div>
     <h2 class="section-title">Opening content preview</h2>
     <div class="list-box" style="padding:14px 16px;font-size:13.5px;color:var(--ink-soft);">${esc(a.openingContent.preview)}</div>
+    ${explainer('faq_schema')}
     <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(a.disclaimer)}</p>
   `;
 }
@@ -447,13 +832,14 @@ function renderGeo(d) {
   const g = d.geo;
   const bots = Object.entries(g.aiBotAccess.bots || {}).map(([bot, status]) => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(bot)}</div><span class="badge ${status.includes('allowed') ? 'pass' : 'fail'}">${esc(status)}</span></div>`).join('');
   return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 20px;">Checks whether AI chatbots like ChatGPT and Perplexity can actually access and correctly credit your content.</p>
     <div class="cards">
       <div class="card"><div class="label">llms.txt</div><div class="value" style="font-size:17px;"><span class="badge ${g.llmsTxt.present ? 'pass' : 'fail'}">${g.llmsTxt.present ? 'Present' : 'Not found'}</span></div>${g.llmsTxt.present ? `<div class="sub">${g.llmsTxt.sizeBytes} bytes</div>` : ''}</div>
       <div class="card"><div class="label">Author metadata</div><div class="value" style="font-size:17px;"><span class="badge ${g.citability.authorMetaPresent ? 'pass' : 'fail'}">${g.citability.authorMetaPresent ? 'Present' : 'Missing'}</span></div></div>
       <div class="card"><div class="label">Canonical tag</div><div class="value" style="font-size:17px;"><span class="badge ${g.citability.hasCanonical ? 'pass' : 'fail'}">${g.citability.hasCanonical ? 'Present' : 'Missing'}</span></div></div>
     </div>
     <h2 class="section-title">AI crawler access (robots.txt)</h2>
-    <div class="list-box">${bots}</div>
+    <div class="list-box">${bots}${explainer('ai_bot_access')}${explainer('llms_txt')}</div>
     <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(g.disclaimer)}</p>
   `;
 }
@@ -461,6 +847,7 @@ function renderGeo(d) {
 function renderAiOverview(d) {
   const o = d.aiOverview;
   return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 20px;">Checks technical signals related to appearing in Google's AI-generated search summaries.</p>
     <div class="cards">
       <div class="card"><div class="label">Readiness signals</div><div class="value" style="font-size:17px;">${esc(o.readinessSignalCount)}</div></div>
       <div class="card"><div class="label">Structured data</div><div class="value" style="font-size:17px;"><span class="badge ${o.schema.hasStructuredData ? 'pass' : 'fail'}">${o.schema.hasStructuredData ? 'Present' : 'Missing'}</span></div></div>
@@ -471,18 +858,291 @@ function renderAiOverview(d) {
   `;
 }
 
+function renderAuthority(d) {
+  const a = d.authority;
+  return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 20px;">A custom trust/maturity score built from real, freely-measurable signals. This is <strong>not</strong> Domain Authority or Page Authority (Moz's paid metrics) - those require a private backlink index we don't have access to. See the note at the bottom for why.</p>
+    ${a.overallScore != null ? `<div class="gauge-row">${gaugeSVG(a.overallScore)}<div class="gauge-meta"><div class="site">Authority Signals Score</div><div class="basis">Average of available real signals below</div></div></div>` : ''}
+    <h2 class="section-title">Signal breakdown</h2>
+    <div class="list-box">${a.components.map(c => `
+      <div class="check-row-wrap">
+      <div class="check-row" style="grid-template-columns:1fr auto 50px auto;">
+        <div><div class="cat">${esc(c.label)}</div></div>
+        <div class="check-value">${esc(c.value)}</div>
+        ${c.score != null ? `<div class="check-bar"><div class="check-bar-fill" style="width:${c.score}%;background:${scoreColor(c.score)}"></div></div><div class="check-score" style="color:${scoreColor(c.score)}">${c.score}</div>` : '<div></div><div class="check-score" style="color:var(--ink-faint);">N/A</div>'}
+      </div>
+      ${explainer(c.id)}
+      </div>`).join('')}</div>
+    <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(a.disclaimer)}</p>
+  `;
+}
+
+function renderVitals(d) {
+  const cwv = d.coreWebVitals;
+  if (!cwv.available) {
+    return `<p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 20px;">Checks your page's real-world speed and stability using Google's own PageSpeed Insights service - the same data Google uses when ranking pages.</p>
+      <div class="empty">Couldn't get this data: ${esc(cwv.reason)}</div>`;
+  }
+  const statusLabel = s => s === 'pass' ? 'Good' : s === 'warning' ? 'Needs improvement' : 'Poor';
+  const metricOrder = ['lcp', 'inp', 'cls', 'fcp'];
+  const cards = metricOrder.filter(k => cwv.metrics[k]).map(k => {
+    const m = cwv.metrics[k];
+    return `
+      <div class="metric-card">
+        <div class="metric-head">
+          <span class="metric-name">${esc(m.name)}</span>
+          <span class="metric-code">${esc(m.shortName)}</span>
+          <span class="badge ${m.status}" style="margin-left:auto;">${statusLabel(m.status)}</span>
+        </div>
+        <div class="metric-value-row">
+          <span class="metric-value" style="color:${scoreColor(m.status === 'pass' ? 100 : m.status === 'warning' ? 60 : 20)}">${m.value}${esc(m.unit)}</span>
+        </div>
+        <div class="metric-plain">${esc(m.plain)}</div>
+        <div class="metric-source">${m.confidence === 'measured' ? 'Real visitor data' : 'Simulated test run'} &mdash; ${esc(m.dataSource)}</div>
+        <details class="metric-details"><summary>Why this matters &amp; how to improve it</summary>
+          <div class="why">${esc(m.why)}</div>
+          <div class="fix">${esc(m.advice)}</div>
+        </details>
+      </div>`;
+  }).join('');
+  return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 16px;">Checks your page's real-world speed and stability using Google's own PageSpeed Insights service - the same data Google uses when ranking pages.</p>
+    <div class="vitals-intro">${cwv.hasFieldData ? 'Good news: Google has enough real-visitor data for this site, so the numbers below reflect actual people using it.' : esc(cwv.note)}</div>
+    ${cwv.performanceScore != null ? `<div class="gauge-row">${gaugeSVG(cwv.performanceScore)}<div class="gauge-meta"><div class="site">Overall performance score</div><div class="basis">Google's combined score across the metrics below</div></div></div>` : ''}
+    <h2 class="section-title">Core Web Vitals</h2>
+    ${cards || '<div class="empty">No metric data returned.</div>'}
+  `;
+}
+
+function renderHistory(d) {
+  if (!d.history.length) {
+    return `<div class="history-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" style="margin:0 auto;display:block;"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 8v5l3 2"/></svg>
+      <p>No history yet for this URL.</p>
+      <p style="font-size:12.5px;">Every time you run <strong>Website Overview</strong> or <strong>Complete Website Report</strong> while logged in, the score gets saved here automatically - come back after a few scans to see your progress.</p>
+    </div>`;
+  }
+  const points = d.history.map(h => ({ date: h.timestamp.slice(0, 10), value: h.coreScore }));
+  const rows = d.history.slice().reverse().map((h, i, arr) => {
+    const prev = arr[i + 1];
+    const delta = prev ? Math.round((h.coreScore - prev.coreScore) * 10) / 10 : null;
+    const deltaClass = delta == null ? 'flat' : delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
+    const deltaText = delta == null ? '—' : (delta > 0 ? '+' : '') + delta;
+    return `<div class="history-list-row"><span>${esc(h.timestamp.slice(0, 16).replace('T', ' '))}</span><span style="font-family:var(--mono);">${h.coreScore}</span><span class="history-delta ${deltaClass}">${deltaText}</span></div>`;
+  }).join('');
+  return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 16px;">Your real score for this URL over time, from scans you've run while logged in.</p>
+    <h2 class="section-title">Score over time</h2>
+    <div class="list-box" style="padding:14px 16px;">${lineChartSVG(points)}</div>
+    <h2 class="section-title">Scan log</h2>
+    <div class="list-box">${rows}</div>
+  `;
+}
+
+function renderImages(d) {
+  const im = d.images;
+  const formatBytes = b => b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+  return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 20px;">Real checks on your page's images: file sizes (fetched live), missing dimensions (a real cause of layout shift), and outdated formats.</p>
+    <div class="cards">
+      <div class="card"><div class="label">Total images</div><div class="value">${im.totalImages}</div></div>
+      <div class="card"><div class="label">Missing width/height</div><div class="value">${im.missingDimensions.count}</div><div class="sub">Causes layout shift as the page loads</div></div>
+      <div class="card"><div class="label">Outdated format</div><div class="value">${im.outdatedFormat.count}</div><div class="sub">JPG/PNG instead of WebP/AVIF</div></div>
+      <div class="card"><div class="label">Oversized files</div><div class="value">${im.oversized.length}</div><div class="sub">${esc(im.checkedNote)}</div></div>
+    </div>
+    ${im.oversized.length ? `<h2 class="section-title">Oversized images</h2><div class="list-box">${im.oversized.map(o => `<div class="check-row" style="grid-template-columns:1fr auto;"><div>${esc(o.src)}</div><span class="badge ${o.severity}">${formatBytes(o.bytes)}</span></div>`).join('')}${explainer('oversized_image')}</div>` : ''}
+    ${im.missingDimensions.count ? `<h2 class="section-title">Missing width/height attributes</h2><div class="list-box">${im.missingDimensions.examples.map(s => `<div class="check-row" style="grid-template-columns:1fr;"><div>${esc(s)}</div></div>`).join('')}${explainer('missing_dimensions')}</div>` : ''}
+    ${im.outdatedFormat.count ? `<h2 class="section-title">Outdated formats</h2><div class="list-box">${im.outdatedFormat.examples.map(s => `<div class="check-row" style="grid-template-columns:1fr;"><div>${esc(s)}</div></div>`).join('')}${explainer('outdated_format')}</div>` : ''}
+  `;
+}
+
+function renderAccessibility(d) {
+  const a = d.accessibility;
+  return `
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 16px;">Real, measurable checks for how usable your page is with a screen reader or keyboard alone.</p>
+    <div class="gauge-row">${gaugeSVG(a.overallScore)}<div class="gauge-meta"><div class="site">Accessibility score</div><div class="basis">Average of the checks below</div></div></div>
+    <h2 class="section-title">Checks</h2>
+    <div class="list-box">${a.checks.map(c => `
+      <div class="check-row-wrap">
+      <div class="check-row">
+        <div class="dot ${c.status}"></div>
+        <div class="check-main"><div class="cat">${esc(c.label)}</div><div>${esc(c.message)}</div></div>
+        <div class="check-value">${esc(c.value)}</div>
+        <div class="check-bar"><div class="check-bar-fill" style="width:${c.score}%;background:${scoreColor(c.score)}"></div></div>
+        <div class="check-score" style="color:${scoreColor(c.score)}">${c.score}</div>
+      </div>
+      ${explainer(c.id)}
+      </div>`).join('')}</div>
+    <p style="font-size:12px;color:var(--ink-faint);margin-top:16px;">${esc(a.excludedNote)}</p>
+  `;
+}
+
 function renderOptimize(d) {
   const tierBadge = t => `<span class="badge ${t}">${t}</span>`;
   return `
+    ${verdictBanner(d.avgCoreScore, d.masterActionList.length)}
     <div class="cards">
-      <div class="card"><div class="label">Pages analyzed</div><div class="value">${d.pagesAnalyzed}</div></div>
-      <div class="card"><div class="label">Average core score</div><div class="value" style="color:${scoreColor(d.avgCoreScore)}">${d.avgCoreScore}</div></div>
-      <div class="card"><div class="label">Master action items</div><div class="value">${d.masterActionList.length}</div></div>
+      <div class="card"><div class="label">Pages checked</div><div class="value">${d.pagesAnalyzed}</div></div>
+      <div class="card"><div class="label">Average score</div><div class="value" style="color:${scoreColor(d.avgCoreScore)}">${d.avgCoreScore}</div></div>
+      <div class="card"><div class="label">Things to fix</div><div class="value">${d.masterActionList.length}</div></div>
     </div>
-    <h2 class="section-title">Master action list (tiered across all engines)</h2>
-    <div class="list-box">${d.masterActionList.map(item => `<div class="check-row" style="grid-template-columns:auto 90px 1fr;"><div>${tierBadge(item.tier)}</div><div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);">${esc(item.source)}</div><div>${esc(item.action)}</div></div>`).join('') || '<div class="empty">No issues found.</div>'}</div>
+    <h2 class="section-title">Your to-do list (most important first)</h2>
+    <div class="list-box">${d.masterActionList.map(item => `<div class="check-row" style="grid-template-columns:auto 90px 1fr;"><div>${tierBadge(item.tier)}</div><div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);">${esc(item.source)}</div><div>${esc(item.action)}</div></div>`).join('') || '<div class="empty">No issues found - nice work.</div>'}</div>
     ${d.keywordResult ? `<h2 class="section-title">Keyword: "${esc(d.keywordResult.keyword)}"</h2><div class="cards"><div class="card"><div class="label">Prominence</div><div class="value">${d.keywordResult.prominenceScore}</div></div><div class="card"><div class="label">Density</div><div class="value">${d.keywordResult.densityPct}%</div></div></div>` : ''}
   `;
+}
+
+function enterApp(prefillUrl) {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'block';
+  if (prefillUrl) document.getElementById('url-input').value = prefillUrl;
+}
+
+function initLanding() {
+  document.getElementById('landing-signin').onclick = () => enterApp();
+  document.getElementById('hero-cta').onclick = () => {
+    const val = document.getElementById('hero-url-input').value.trim();
+    if (!val) return;
+    enterApp(val);
+    switchTab('overview');
+  };
+  document.getElementById('hero-url-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('hero-cta').click();
+  });
+}
+
+async function fetchOpportunities() {
+  const siteUrl = document.getElementById('gsc-site-input').value.trim();
+  const results = document.getElementById('opportunities-results');
+  if (!siteUrl) { results.innerHTML = `<div class="empty">Enter your Search Console URL above first.</div>`; return; }
+  results.innerHTML = `<div class="empty">Finding real opportunities...</div>`;
+  try {
+    const data = await apiPost('/seo-opportunities', { siteUrl });
+    if (!data.available) { results.innerHTML = `<div class="empty">${esc(data.reason)}</div>`; return; }
+    results.innerHTML = data.opportunities.length
+      ? `<div class="list-box">${data.opportunities.map(o => `
+          <div class="check-row" style="grid-template-columns:1fr auto auto;">
+            <div>"${esc(o.query)}" &mdash; <span style="color:var(--ink-faint);">${esc(o.page)}</span></div>
+            <div class="check-value">pos. ${o.position}</div>
+            <div class="check-value">${o.impressions} impressions</div>
+          </div>`).join('')}</div>
+         <p style="font-size:11.5px;color:var(--ink-faint);margin-top:8px;">${data.totalFound} real opportunities found in the last ${data.days} days. Try optimizing these pages' titles and content for the listed query.</p>`
+      : `<div class="empty">No striking-distance opportunities found in this period.</div>`;
+  } catch (e) { results.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+async function fetchRankHistory() {
+  const siteUrl = document.getElementById('gsc-site-input').value.trim();
+  const query = document.getElementById('track-query-input').value.trim();
+  const results = document.getElementById('rank-tracking-results');
+  if (!siteUrl || !query) { results.innerHTML = `<div class="empty">Enter both your Search Console URL and a query to track.</div>`; return; }
+  results.innerHTML = `<div class="empty">Loading real position history...</div>`;
+  try {
+    const data = await apiPost('/rank-tracking', { siteUrl, query, days: 90 });
+    if (!data.available) { results.innerHTML = `<div class="empty">${esc(data.reason)}</div>`; return; }
+    const chartPoints = data.points.map(p => ({ date: p.date, value: Math.max(0, 100 - p.position) })); // invert so the line reads "better" as higher, same visual language as our other charts
+    results.innerHTML = `
+      <div class="list-box" style="padding:14px 16px;">${lineChartSVG(chartPoints)}</div>
+      <p style="font-size:11px;color:var(--ink-faint);margin-top:6px;">Line shown inverted (higher = better position) to match our other charts. Average position: ${data.avgPosition}. ${esc(data.source)}.</p>`;
+  } catch (e) { results.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+async function loadTrafficTab() {
+  const panel = document.getElementById('panel-traffic');
+  if (!state.token) { panel.innerHTML = `<div class="empty">Log in to connect Google Analytics.</div>`; return; }
+  panel.innerHTML = `<div class="empty">Checking connection status...</div>`;
+  try {
+    const status = await apiGet('/auth/google/status');
+    if (!status.configured) {
+      panel.innerHTML = `<div class="connect-box"><p>Google integration isn't set up on this server yet. The site owner needs to configure Google OAuth credentials first.</p></div>`;
+      return;
+    }
+    if (!status.connected) {
+      panel.innerHTML = `
+        <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 20px;">See real traffic data for a website <strong>you own</strong> - pulled directly from your own Google Analytics and Search Console accounts. Not available for sites you don't own (that would require data nobody outside Google actually has).</p>
+        <div class="connect-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 17l6-6 4 4 8-8M21 7v6h-6"/></svg>
+          <p>Connect your Google account to see your site's real organic, direct, and referral traffic, plus real Search Console performance.</p>
+          <button class="primary" id="connect-google-btn">Connect Google Account</button>
+        </div>`;
+      document.getElementById('connect-google-btn').onclick = connectGoogle;
+      return;
+    }
+    panel.innerHTML = `
+      <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 16px;">Real data from your connected Google account.</p>
+      <div class="traffic-inputs">
+        <input type="text" id="ga-property-input" placeholder="GA4 Property ID (e.g. 123456789)">
+        <input type="text" id="gsc-site-input" placeholder="Search Console URL (e.g. https://example.com/)">
+        <button class="primary" id="load-traffic-btn">Load My Traffic</button>
+      </div>
+      <div id="traffic-results"></div>
+
+      <h2 class="section-title">SEO Opportunities (real, from your data)</h2>
+      <p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 12px;">Real queries where you already get impressions but rank in positions 5-20 - close enough to page 1 that targeted optimization could realistically help.</p>
+      <button class="ghost small" id="find-opportunities-btn">Find Opportunities</button>
+      <div id="opportunities-results" style="margin-top:14px;"></div>
+
+      <h2 class="section-title">Rank Tracking (real position history)</h2>
+      <p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 12px;">Real daily position history for a specific query, from your own Search Console data - not a live SERP check.</p>
+      <div class="traffic-inputs">
+        <input type="text" id="track-query-input" placeholder="Query to track (e.g. best running shoes)">
+        <button class="primary" id="track-query-btn">Track This Query</button>
+      </div>
+      <div id="rank-tracking-results" style="margin-top:14px;"></div>`;
+    document.getElementById('load-traffic-btn').onclick = fetchTrafficData;
+    document.getElementById('find-opportunities-btn').onclick = fetchOpportunities;
+    document.getElementById('track-query-btn').onclick = fetchRankHistory;
+  } catch (e) {
+    panel.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+  }
+}
+
+function connectGoogle() {
+  apiGet('/auth/google/connect').then(data => {
+    window.open(data.authUrl, '_blank');
+    document.getElementById('status-line').textContent = 'A new tab opened for Google sign-in. After approving, come back here and click Connect again to refresh.';
+  }).catch(e => { document.getElementById('status-line').className = 'error'; document.getElementById('status-line').textContent = e.message; });
+}
+
+async function fetchTrafficData() {
+  const propertyId = document.getElementById('ga-property-input').value.trim();
+  const siteUrl = document.getElementById('gsc-site-input').value.trim();
+  const results = document.getElementById('traffic-results');
+  results.innerHTML = `<div class="empty">Loading real traffic data...</div>`;
+  try {
+    const data = await apiPost('/traffic', { propertyId, siteUrl });
+    results.innerHTML = renderTrafficResults(data);
+  } catch (e) {
+    results.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+  }
+}
+
+function renderTrafficResults(d) {
+  const a = d.analytics, sc = d.searchConsole;
+  let html = '';
+  html += `<h2 class="section-title">Traffic by channel (last ${a.days || 28} days)</h2>`;
+  html += a.available
+    ? `<div class="list-box" style="padding:6px 16px;">${a.channels.map(c => `
+        <div class="channel-bar-row">
+          <div>${esc(c.channel)}</div>
+          <div class="channel-bar-track"><div class="channel-bar-fill" style="width:${c.percentOfTotal}%;"></div></div>
+          <div style="font-family:var(--mono);text-align:right;">${c.sessions}</div>
+        </div>`).join('')}</div>
+       <p style="font-size:11.5px;color:var(--ink-faint);margin-top:8px;">${a.totalSessions} total sessions &middot; ${esc(a.source)}</p>`
+    : `<div class="empty">${esc(a.reason)}</div>`;
+
+  html += `<h2 class="section-title">Search performance (last ${sc.days || 28} days)</h2>`;
+  html += sc.available
+    ? `<div class="cards">
+        <div class="card"><div class="label">Clicks</div><div class="value">${sc.totals?.clicks ?? 0}</div></div>
+        <div class="card"><div class="label">Impressions</div><div class="value">${sc.totals?.impressions ?? 0}</div></div>
+        <div class="card"><div class="label">Avg CTR</div><div class="value">${sc.totals?.ctr ?? 0}%</div></div>
+        <div class="card"><div class="label">Avg position</div><div class="value">${sc.totals?.avgPosition ?? '-'}</div></div>
+      </div>
+      <h2 class="section-title">Top real search queries</h2>
+      <div class="list-box">${sc.topQueries.map(q => `<div class="check-row" style="grid-template-columns:1fr auto auto;"><div>${esc(q.query)}</div><div class="check-value">${q.clicks} clicks</div><div class="check-value">pos. ${q.position}</div></div>`).join('') || '<div class="empty">No query data.</div>'}</div>`
+    : `<div class="empty">${esc(sc.reason)}</div>`;
+  return html;
 }
 
 // ---- Init ----
@@ -493,9 +1153,13 @@ function init() {
   updateOptFields();
   document.getElementById('run-btn').onclick = run;
   document.getElementById('report-btn').onclick = downloadReport;
+  document.getElementById('research-btn').onclick = runKeywordResearch;
+  document.getElementById('menu-toggle').onclick = () => { document.getElementById('rail').classList.add('open'); document.getElementById('rail-overlay').classList.add('show'); };
+  document.getElementById('rail-overlay').onclick = () => { document.getElementById('rail').classList.remove('open'); document.getElementById('rail-overlay').classList.remove('show'); };
   document.getElementById('url-input').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 }
 init();
+initLanding();
 </script>
 </body>
 </html>

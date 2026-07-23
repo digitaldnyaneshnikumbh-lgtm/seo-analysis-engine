@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin - Registered Users</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#EEF0F2; --panel:#FFFFFF; --ink:#12181F; --ink-soft:#57626D; --line:#D7DBE0; --accent:#2453FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; padding: 40px 24px; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-family: 'IBM Plex Mono', monospace; font-size: 20px; margin-bottom: 6px; }
+  .sub { color: var(--ink-soft); font-size: 13px; margin-bottom: 28px; }
+  .gate { display: flex; gap: 8px; margin-bottom: 24px; }
+  input { flex: 1; font-family: 'IBM Plex Mono', monospace; font-size: 13px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 6px; }
+  button { background: var(--ink); color: #fff; border: none; border-radius: 6px; padding: 11px 18px; font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; text-transform: uppercase; color: var(--ink-soft); background: #FAFBFC; }
+  tr:last-child td { border-bottom: none; }
+  #status { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 16px; }
+  #status.error { color: #C43D3D; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Registered Users</h1>
+  <p class="sub">Enter your ADMIN_SECRET (set as an environment variable on your server) to view real registered accounts.</p>
+  <div class="gate">
+    <input type="password" id="secret-input" placeholder="Admin secret">
+    <button id="load-btn">Load Users</button>
+  </div>
+  <div id="status"></div>
+  <div id="table-container"></div>
+</div>
+<script>
+document.getElementById('load-btn').onclick = async () => {
+  const secret = document.getElementById('secret-input').value.trim();
+  const statusEl = document.getElementById('status');
+  statusEl.className = ''; statusEl.textContent = 'Loading...';
+  try {
+    const res = await fetch('/admin/users', { headers: { 'X-Admin-Secret': secret } });
+    const data = await res.json();
+    if (!res.ok) { statusEl.className = 'error'; statusEl.textContent = data.error || 'Failed to load.'; return; }
+    statusEl.textContent = `${data.count} registered user(s).`;
+    document.getElementById('table-container').innerHTML = data.count
+      ? `<table><thead><tr><th>Email</th><th>Registered</th></tr></thead><tbody>${data.users.map(u =>
+          `<tr><td>${u.email.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</td><td>${new Date(u.createdAt).toLocaleString()}</td></tr>`
+        ).join('')}</tbody></table>`
+      : '<p style="color:var(--ink-soft);font-size:13px;">No registered users yet.</p>';
+  } catch (e) {
+    statusEl.className = 'error'; statusEl.textContent = 'Request failed: ' + e.message;
+  }
+};
+document.getElementById('secret-input').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('load-btn').click(); });
+</script>
+</body>
+</html>

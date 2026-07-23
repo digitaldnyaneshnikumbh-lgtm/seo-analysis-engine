@@ -43,4 +43,14 @@ function requireAuth(req, res, next) {
   }
 }
 
-module.exports = { register, login, requireAuth };
+/** Like requireAuth, but never blocks the request - just attaches req.user if a valid token happens to be present. */
+function optionalAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (token) {
+    try { req.user = jwt.verify(token, JWT_SECRET); } catch (_) { /* ignore invalid token, proceed unauthenticated */ }
+  }
+  next();
+}
+
+module.exports = { register, login, requireAuth, optionalAuth };
